@@ -87,11 +87,11 @@ jobs:
         run: |
           uv pip install --system -r requirements.txt
       
-      - name: Setup Java 21
-        uses: actions/setup-java@v4
+      - name: Setup Java (Latest Temurin)
+        uses: actions/setup-java@v6
         with:
           distribution: 'temurin'
-          java-version: '21'
+          java-version: 'latest'
       
       - name: Wait for FlareSolverr
         run: |
