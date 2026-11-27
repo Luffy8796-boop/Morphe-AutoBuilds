@@ -1,50 +1,58 @@
-+ NewX: Remove ads
-+ NewX: Disable blur effects
-+ NewX: Restore Twitter branding
-+ NewX: Browse tweet object
-+ NewX: Open canonical URLs
-+ NewX: Clone
-+ NewX: Crash logs
-+ NewX: Custom font
-+ NewX: Custom sharing domain
-+ NewX: Customize drawer items
-+ NewX: Theme
-+ NewX: Feature switch overrides
-+ NewX: Enable quality-of-life feature flags
-+ NewX: Customize inline actions
-+ NewX: Inline download button
-+ NewX: Redirect downloads to chosen folder
-+ NewX: Log HLS audio renditions
-+ NewX: Customize media menu items
-+ NewX: Set default media tab
-+ NewX: Gallery profile Photos tab
-+ NewX: Customize navigation bar
-+ NewX: Hide post author actions
-+ NewX: Hide post reply bar
-+ NewX: Customize post menu items
-+ NewX: Set default profile post sorting
-+ NewX: Customize profile tabs
-+ NewX: Set default reply sorting
-+ NewX: Server error logging
-+ NewX: Disable video player scrolling
-+ NewX: Hide premium upsell
-+ NewX: Unlock color customization
-+ NewX: Unlock downloads
-+ NewX: Customize timeline tabs
-+ NewX: Disable automatic timeline refresh
-+ NewX: Filter For You by topic
-+ NewX: Hide AI-generated posts
-+ NewX: Hide Discover more
-+ NewX: Hide compose button
-+ NewX: Hide new posts pill
-+ NewX: Hide post dividers
-+ NewX: Hide Spaces bar
-+ NewX: Hide timeline tabs bar
-+ NewX: Hide who to follow
-+ NewX: Restore pinned home tab
-+ NewX: Restore timeline position
-+ NewX: Show poll results
-+ NewX: Show sensitive media
-+ NewX: Hide posts by verified account type
-+ NewX: Filter posts by keyword
-+ NewX: Translator
++ Block redirecting to X Lite
++ Block update screen
++ Bring back twitter
++ Change app icon
++ Clear tracking params
++ Control video auto scroll
++ Custom download folder
++ Custom share menu
++ Custom sharing domain
++ Customize default reply sorting
++ Customize explore tabs
++ Customize Inline action Bar items
++ Customize Navigation Bar items
++ Customize notification tabs
++ Customize profile tabs
++ Customize search suggestions
++ Customize search tab items
++ Customize side bar items
++ Customize timeline top bar
++ Delete from database
++ Disable auto timeline scroll on launch
++ Disable chirp font
++ Download patch
++ Dynamic color
++ Enable force HD videos
++ Enable PiP mode automatically
++ Enable Undo Posts
++ Handle custom twitter links
++ Hide Banner
++ Hide bookmark icon in timeline
++ Hide FAB
++ Hide FAB Menu Buttons
++ Hide followed by context
++ Hide hidden replies
++ Hide Live Threads
++ Hide nudge button
++ Hide recommendation items
++ Hide Recommended Users
++ Hook feature flag
++ Import/Export login token
++ Legacy share links
++ More information on profile
++ Native downloader
++ Native reader mode
++ Native translator
++ No shortened URL
++ Pause search suggestions
++ Remove premium upsell
++ Remove search suggestions
++ Remove view count
++ Restore legacy follower lists
++ Round off numbers
++ Selectable Text
++ Share Tweet as Image
++ Show changelogs
++ Show poll results
++ Show sensitive media
++ Support external downloader

@@ -1,6 +1,58 @@
-+ NewX: Restore Twitter branding
-+ NewX: Browse tweet object
-+ NewX: Clone
-+ NewX: Server error logging
-+ NewX: Share post as image
-+ NewX: Hide post dividers
++ Block redirecting to X Lite
++ Block update screen
++ Bring back twitter
++ Change app icon
++ Clear tracking params
++ Control video auto scroll
++ Custom download folder
++ Custom share menu
++ Custom sharing domain
++ Customize default reply sorting
++ Customize explore tabs
++ Customize Inline action Bar items
++ Customize Navigation Bar items
++ Customize notification tabs
++ Customize profile tabs
++ Customize search suggestions
++ Customize search tab items
++ Customize side bar items
++ Customize timeline top bar
++ Delete from database
++ Disable auto timeline scroll on launch
++ Disable chirp font
++ Download patch
++ Dynamic color
++ Enable force HD videos
++ Enable PiP mode automatically
++ Enable Undo Posts
++ Handle custom twitter links
++ Hide Banner
++ Hide bookmark icon in timeline
++ Hide FAB
++ Hide FAB Menu Buttons
++ Hide followed by context
++ Hide hidden replies
++ Hide Live Threads
++ Hide nudge button
++ Hide recommendation items
++ Hide Recommended Users
++ Hook feature flag
++ Import/Export login token
++ Legacy share links
++ More information on profile
++ Native downloader
++ Native reader mode
++ Native translator
++ No shortened URL
++ Pause search suggestions
++ Remove premium upsell
++ Remove search suggestions
++ Remove view count
++ Restore legacy follower lists
++ Round off numbers
++ Selectable Text
++ Share Tweet as Image
++ Show changelogs
++ Show poll results
++ Show sensitive media
++ Support external downloader
