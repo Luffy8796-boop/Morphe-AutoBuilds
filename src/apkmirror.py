@@ -46,15 +46,37 @@ def _cf_get(url, **kwargs):
     kwargs.setdefault("timeout", 20)
 
     def _via_trawl():
-        """Render the page through trawl and sync cookies to the session."""
-        from src import trawl
+        """Render the page through trawl or FlareSolverr and sync cookies to the session."""
+        try:
+            from src import trawl
 
-        rendered = trawl.fetch(url)
-        if rendered:
-            for name, value in rendered.cookies.items():
-                session.cookies.set(name, value, domain=".apkmirror.com")
-            logging.info("APKMirror page obtained through the CI browser service")
-            return rendered
+            rendered = trawl.fetch(url)
+            if rendered:
+                for name, value in rendered.cookies.items():
+                    session.cookies.set(name, value, domain=".apkmirror.com")
+                logging.info("APKMirror page obtained through the CI browser service")
+                return rendered
+        except Exception as exc:
+            logging.debug("APKMirror browser-service fallback failed: %s", exc)
+
+        try:
+            from src import flaresolverr
+
+            if flaresolverr._is_available():
+                solution = flaresolverr.solve(url, timeout=45)
+                if solution and solution.get("html"):
+                    for name, value in solution.get("cookies", {}).items():
+                        session.cookies.set(name, value, domain=".apkmirror.com")
+                    logging.info("APKMirror page obtained through FlareSolverr")
+                    return flaresolverr.FlareSolverrResponse(
+                        url=solution.get("url", url),
+                        html=solution.get("html"),
+                        cookies=solution.get("cookies", {}),
+                        status_code=200,
+                    )
+        except Exception as exc:
+            logging.debug("APKMirror FlareSolverr fallback failed: %s", exc)
+
         return None
 
     def _is_challenge(response) -> bool:

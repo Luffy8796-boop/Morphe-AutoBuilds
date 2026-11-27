@@ -1,10 +1,11 @@
 {
     "org": "x-corp",
-    "name": "twitter",
-    "release_prefix": "twitter",
+    "name": "x",
+    "app_slug": "x",
+    "release_prefix": "x",
     "type": "BUNDLE", 
     "arch": "",
     "dpi": "120-640dpi",
     "package" : "com.twitter.android",
-    "version" : ""
+    "version" : "12.43.0-prod.01"
 }
