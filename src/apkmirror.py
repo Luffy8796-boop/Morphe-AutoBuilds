@@ -102,12 +102,12 @@ def extract_base_version(version: str) -> str:
     E.g., "18.0.3.954559732-release-arm64-v8a" -> "18.0.3.954559732"
     """
     import re
-    # Match version number at start, stop before -release, -beta, -alpha, or arch markers
-    m = re.match(r'^(\d[\d.]*\d)(?:-(?:release|beta|alpha|arm64|armeabi|universal|x86|noarch|dpi).*)?$', version, re.IGNORECASE)
+    # Match version number at start, stop before -release, -beta, -alpha, -prod, or arch markers
+    m = re.match(r'^(\d[\d.]*\d)(?:-(?:release|beta|alpha|prod|arm64|armeabi|universal|x86|noarch|dpi).*)?$', version, re.IGNORECASE)
     if m:
         return m.group(1)
     # Fallback: split on known variant markers
-    for marker in ['-release-', '-beta-', '-alpha-', '-arm64', '-armeabi', '-universal-', '-x86', '-noarch']:
+    for marker in ['-release-', '-beta-', '-alpha-', '-prod-', '-prod.', '-arm64', '-armeabi', '-universal-', '-x86', '-noarch']:
         if marker in version.lower():
             idx = version.lower().find(marker)
             return version[:idx]
