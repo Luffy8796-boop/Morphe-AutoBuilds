@@ -1,0 +1,25 @@
+[
+  {
+    "name": "amazon-india-combined"
+  },
+  {
+    "user": "MorpheApp",
+    "repo": "morphe-cli",
+    "tag": "latest"
+  },
+  {
+    "user": "ineednotitle",
+    "repo": "Proteus-Patches",
+    "tag": "latest"
+  },
+  {
+    "user": "Axandel",
+    "repo": "amazon-amoled-patches",
+    "tag": "latest"
+  },
+  {
+    "user": "semi-column",
+    "repo": "window-shopper",
+    "tag": "latest"
+  }
+]

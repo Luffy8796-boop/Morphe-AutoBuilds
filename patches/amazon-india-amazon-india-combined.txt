@@ -1,0 +1,20 @@
+- Dark mode
++ AMOLED dark theme
++ Remove ads
++ Hide Rufus tab
++ Price history charts
++ Amazon: Stop feed video autoplay
++ Disable screenshot detection
++ Disable search suggestions tracking
++ Disable video autoplay
++ Open links in browser
++ Fix Amazon manifest conflicts
++ Hide ads and sponsored products
++ Sort loaded Amazon results by rating count
++ Hide search subcategory tray
++ Hide Amazon Now search tray
++ Hide cart recommendation trays
++ Quiet Rufus proactive cues
++ Hide automatic screenshot sharing
++ Tap-to-play shopping web videos
++ Choose optional Tab bar shortcuts

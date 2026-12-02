@@ -53,5 +53,10 @@
     "app_name": "mark",
     "source": "paresh",
     "arches": ["armeabi-v7a"]
+  },
+  {
+    "app_name": "amazon-india",
+    "source": "amazon-india-combined",
+    "arches": ["arm64-v8a"]
   }
 ]

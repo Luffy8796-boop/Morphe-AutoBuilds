@@ -407,6 +407,10 @@
     {
       "app_name": "eggbun",
       "source": "Hoo"
+    },
+    {
+      "app_name": "amazon-india",
+      "source": "amazon-india-combined"
     }
   ]
 }
