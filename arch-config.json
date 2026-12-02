@@ -48,5 +48,10 @@
     "app_name": "telegram",
     "source": "hushtelegram",
     "arches": ["universal"]
+  },
+  {
+    "app_name": "mark",
+    "source": "paresh",
+    "arches": ["armeabi-v7a"]
   }
 ]

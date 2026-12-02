@@ -150,7 +150,8 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: manual-apk-${{ inputs.app_name }}-${{ inputs.architecture }}
-          path: "*.apk"
+          path: "${{ inputs.app_name }}-*.apk"
+          if-no-files-found: ignore
       
       - name: Publish to GitHub Releases
         if: ${{ inputs.replace_in_release == true }}
@@ -169,7 +170,6 @@ jobs:
               --notes "Manually built APKs for ${{ inputs.app_name }} from ${{ inputs.source }}." \
               --latest
           fi
-
           printf '%s\n' *.apk > keep_apks.txt
           python scripts/cleanup_old_apks.py \
             --release "$release_tag" \

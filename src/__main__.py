@@ -54,6 +54,19 @@ def _version_without_build(version: str) -> str:
     """Drop a trailing build number from a version string."""
     return _BUILD_SUFFIX.sub("", version).strip()
 
+def _should_force_build_suffix_match(output: str | None, downloaded_version: str) -> bool:
+    """Return True when Morphe CLI applied 0 patches solely because the APK's
+    manifest version includes a trailing build suffix (e.g. '32.41.0(1667052)')
+    while its base version matches the downloaded target ('32.41.0')."""
+    if not output or not _APPLYING_ZERO_PATCHES.search(output):
+        return False
+    downloaded_base = utils.normalize_version(_version_without_build(downloaded_version))
+    for match in _FILTERING_PATCHES.finditer(output):
+        filtered = match.group(2).strip().rstrip(".")
+        base = _version_without_build(filtered)
+        if base != filtered and utils.normalize_version(base) == downloaded_base:
+            return True
+    return False
 
 def _unpatched_build_reason(output: str | None, downloaded_version: str) -> str | None:
     """Reject a zero-exit patch run that applied no patches or used another version."""
@@ -76,7 +89,6 @@ def _unpatched_build_reason(output: str | None, downloaded_version: str) -> str 
             )
     return None
 
-
 def _telegram_api_credential_options(app_name: str, source: str) -> list[str]:
     if app_name.lower() != "telegram" or source.lower() != "hushtelegram":
         return []
@@ -94,6 +106,26 @@ def _telegram_api_credential_options(app_name: str, source: str) -> list[str]:
         f"-OapiId={api_id}",
         f"-OapiHash={api_hash}",
     ]
+
+
+def _write_build_meta(version_mode: str | None) -> None:
+    """Record how this build chose its app version.
+
+    record_build.py and merge_manifest.py propagate this into manifest.json.
+    check_app_updates.py uses it to rebuild a version-agnostic app when the app
+    itself ships a new version (store latest), while version-pinned apps are
+    still rebuilt only when the patches change.
+    """
+    try:
+        Path("build_meta.json").write_text(
+            json.dumps({
+                "version_mode": version_mode or "",
+                "version_agnostic": version_mode == "latest",
+            }),
+            encoding="utf-8",
+        )
+    except Exception as e:
+        logging.warning(f"Could not write build_meta.json: {e}")
 
 
 def run_build(
@@ -187,6 +219,7 @@ def run_build(
         downloader.download_aptoide,
         downloader.download_uptodown,
         downloader.download_apkfab,
+        downloader.download_androidapksbox,
         downloader.download_github,
         downloader.download_codeberg,
         downloader.download_apkcombo,
@@ -208,8 +241,20 @@ def run_build(
     input_apk = None
     version = None
     used_method = None
+    compat_errors: list[Exception] = []
     for method in download_methods:
-        apk_path, ver, _ = method(app_name, str(cli), str(patches), source_arch)
+        try:
+            apk_path, ver, _ = method(app_name, str(cli), str(patches), source_arch)
+        except downloader.UnknownPatchCompatibilityError as exc:
+            # Each mirror has its own app config, and they can disagree on the
+            # package id (stale APKMirror config vs the real package on the
+            # other mirrors). One source's package being unsupported must not
+            # abort the whole build: try the next source, which may use the
+            # package the patches actually target.
+            logging.warning(f"{method.__name__}: {exc}")
+            logging.warning("Trying the next source (it may use a different package id).")
+            compat_errors.append(exc)
+            continue
         if not apk_path:
             continue
         # A corrupt download must never reach the patcher: repair it, and if
@@ -224,22 +269,30 @@ def run_build(
         # "universal" produces an APK that refuses to install on 64-bit-only
         # devices. No ABI evidence (no visible splits or libraries) is not
         # a rejection; the post-merge guard below is the backstop.
-        abis = utils.download_abis(apk_path)
-        required_abis = {"arm64-v8a"} if arch == "universal" else {arch}
-        if abis and not required_abis.issubset(abis):
+        ok_abi, abis = utils.has_required_abis(apk_path, arch)
+        if not ok_abi:
             logging.warning(
                 f"Discarding download from {method.__name__}: it provides ABIs "
                 f"{sorted(abis)}, which do not cover {arch}; trying next source"
             )
+            downloader.record_rejected_abis(abis)
             apk_path.unlink(missing_ok=True)
             continue
         input_apk, version = apk_path, ver
         used_method = method
+        # Record how the version was chosen (latest store vs patch-declared)
+        # while it is still known; build records persist it for the planner.
+        _write_build_meta(downloader.get_version_mode())
         break
 
     if input_apk is None or not used_method or not version:
         logging.error(f"❌ Failed to download APK for {app_name}")
         logging.error("All download sources failed. Skipping this app.")
+        if compat_errors and len(compat_errors) == len(download_methods):
+            # Every source rejected the package as unsupported: surface the
+            # clear error instead of a generic "no download" so the patch
+            # source/config gets fixed.
+            raise compat_errors[-1]
         return None
 
     # TeraBox's signature-dependent patches need the signed base APK from the
@@ -384,6 +437,8 @@ def run_build(
                     f"{sorted(merged_abis)} native libraries; refusing to ship "
                     f"a build that 64-bit-only devices cannot install"
                 )
+                downloader.record_rejected_abis(merged_abis)
+                input_apk.unlink(missing_ok=True)
                 continue
             if arch != "universal" and arch not in merged_abis:
                 logging.error(
@@ -391,6 +446,8 @@ def run_build(
                     f"{sorted(merged_abis)} native libraries, not {arch}; "
                     f"refusing to ship it under the {arch} label"
                 )
+                downloader.record_rejected_abis(merged_abis)
+                input_apk.unlink(missing_ok=True)
                 continue
 
         # Validate APK integrity (safety net: downloads were already validated,
@@ -427,6 +484,12 @@ def run_build(
                     *exclude_patches, *include_patches
                 ])
                 cli_output = utils.run_process(morphe_cmd, capture=True, stream=True)
+                if _should_force_build_suffix_match(cli_output, version):
+                    logging.info(
+                        f"Retrying Morphe patch with -f because APK manifest appends a build suffix to {version}"
+                    )
+                    output_apk.unlink(missing_ok=True)
+                    cli_output = utils.run_process([*morphe_cmd, "-f"], capture=True, stream=True)
             else:
                 logging.info("🔧 Using ReVanced patching system...")
                 cli_name = Path(cli).name.lower()
@@ -480,13 +543,37 @@ def run_build(
         if not apksigner:
             raise RuntimeError("apksigner not found")
 
+        # --- ARCHITECTURE-SPECIFIC LIB STRIPPING (POST-PATCH, PRE-SIGN) ---
+        # Strip excluded ABIs on output_apk after patching succeeds so input_apk
+        # retains its stock developer signature for patches that inspect it.
+        strip_patterns = {
+            "arm64-v8a": ["lib/x86/*", "lib/x86_64/*", "lib/armeabi-v7a/*"],
+            "armeabi-v7a": ["lib/x86/*", "lib/x86_64/*", "lib/arm64-v8a/*"],
+        }.get(arch, ["lib/x86/*", "lib/x86_64/*"])
+        stripped = utils.strip_zip_entries(output_apk, strip_patterns)
+
+        need_align = stripped
         if app_name in ("tiktok", "twitter", "x-new"):
             from src.play_updates import disable_play_store_updates
             disable_play_store_updates(output_apk)
-            zipalign = shutil.which("zipalign") or str(Path(apksigner).with_name("zipalign"))
-            aligned_apk = output_apk.with_suffix(".aligned.apk")
-            utils.run_process([zipalign, "-f", "-P", "16", "4", str(output_apk), str(aligned_apk)])
-            aligned_apk.replace(output_apk)
+            need_align = True
+
+        if need_align:
+            zipalign = shutil.which("zipalign")
+            if not zipalign:
+                for cand in (
+                    Path(apksigner).with_name("zipalign"),
+                    Path(apksigner).with_name("zipalign.exe"),
+                ):
+                    if cand.exists():
+                        zipalign = str(cand)
+                        break
+            if zipalign:
+                aligned_apk = output_apk.with_suffix(".aligned.apk")
+                utils.run_process([zipalign, "-f", "-P", "16", "4", str(output_apk), str(aligned_apk)])
+                aligned_apk.replace(output_apk)
+            elif app_name in ("tiktok", "twitter", "x-new"):
+                raise RuntimeError("zipalign not found")
 
         try:
             utils.run_process([
@@ -517,6 +604,47 @@ def run_build(
 
     # The selected version could not be built.
     return None
+
+def _build_arches_with_fallback(app_name: str, source: str, arches: list[str]) -> list[str]:
+    """Build the requested architectures, degrading to the next best ABI on failure.
+
+    Every app follows the same preference order: universal -> arm64-v8a ->
+    armeabi-v7a. If a requested target cannot be produced (typically because the
+    only downloadable APK for that version is a lower-ABI split), the next best
+    ABI is attempted instead of shipping the lower-ABI build as "universal" or
+    failing outright. Once a target in a fallback chain succeeds, the chain
+    stops: a universal build that degrades to arm64-v8a does not also produce
+    an armeabi-v7a APK. Explicitly requested architectures are still all built
+    (for example an app configured for both arm64-v8a and armeabi-v7a).
+    """
+    downloader.clear_rejected_abis()
+    built_apks: list[str] = []
+    attempted: set[str] = set()
+
+    for requested in arches:
+        chain = [downloader.normalize_arch(requested), *downloader.fallback_arches(requested)]
+        for arch in chain:
+            if arch in attempted:
+                continue
+            attempted.add(arch)
+            logging.info(f"🔨 Building {app_name} for {arch} architecture...")
+            # A raised error means the APK was produced but patching/merging
+            # failed; retrying another ABI would re-download the same app build
+            # and fail the same way. Only a None return (no usable download for
+            # this ABI) is worth retrying with the next ABI.
+            apk_path = run_build(app_name, source, arch)
+            if apk_path:
+                built_apks.append(apk_path)
+                print(f"✅ Built {arch} version: {Path(apk_path).name}")
+                break
+            further = [a for a in downloader.fallback_arches(arch) if a not in attempted]
+            if further:
+                logging.warning(
+                    f"{arch} build for {app_name} produced no APK; falling back to "
+                    f"{', '.join(further)} (preference: {' -> '.join(downloader.ARCH_PRIORITY)})"
+                )
+    return built_apks
+
 
 def main():
     app_name = getenv("APP_NAME")
@@ -549,7 +677,6 @@ def main():
     if not built_apks:
         logging.error(f"❌ No APKs built for {app_name}; failing the job.")
         exit(1)
-
 
 if __name__ == "__main__":
     main()
