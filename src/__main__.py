@@ -478,10 +478,14 @@ def run_build(
                     "patch",
                 ]
                 for patch_bundle in patch_bundles:
-                    morphe_cmd.extend(["--patches", str(patch_bundle)])
+                    morphe_cmd.extend([
+                        "--patches", str(patch_bundle),
+                        *exclude_patches, *include_patches,
+                    ])
+                if app_name == "amazon-india" and source == "amazon-india-combined":
+                    morphe_cmd.extend(["-f", "--continue-on-error"])
                 morphe_cmd.extend([
                     "--out", str(output_apk), str(input_apk),
-                    *exclude_patches, *include_patches
                 ])
                 cli_output = utils.run_process(morphe_cmd, capture=True, stream=True)
                 if _should_force_build_suffix_match(cli_output, version):
