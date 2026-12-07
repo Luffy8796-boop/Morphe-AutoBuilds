@@ -139,6 +139,20 @@ Located in the `apps/` directory. Example for `apps/apkmirror/youtube.json`:
 
 ```
 
+### When an app cannot be built
+
+Patch authors name the exact build they support (`versionCodes: …`). Mirrors
+often publish a *different* upload under the same version string, and some patch
+sources drop apps entirely. Neither is a pipeline defect, so:
+
+* the nightly run **skips** that app with a `⚠️ SKIPPED <app>: …` block naming
+  the required versionCode and what each source offered, keeps the previously
+  published APK in place, and the job still succeeds;
+* manual runs set `STRICT_BUILD=true`, so the job fails when you ask for one
+  app and it cannot be produced.
+
+This means a red build now means a real pipeline problem, not upstream churn.
+
 ### Update detection
 
 `scripts/check_app_updates.py` rebuilds an app when any of these is true:
@@ -159,6 +173,22 @@ Apps with a pinned `version` in their app config are never rebuilt by store
 changes. The version-agnostic flag is written by the first build after this
 change and carried forward in `manifest.json` from then on.
 
+The patching CLI (`morphe-cli` / `revanced-cli`) is **not** part of an app's
+signature: it is re-downloaded on every build anyway, and it publishes several
+releases a day, so tracking it rebuilt the whole catalog daily while patches and
+app versions were unchanged. Set `TOOL_SIGNATURE=minor` to rebuild once per CLI
+major.minor, or `TOOL_SIGNATURE=exact` for the old behaviour.
+
+### Build identity (versionCode)
+
+Mirrors publish several uploads under one version *name*. The patch CLI prints
+the exact builds it supports (`… [versionCodes: ARM64_V8A=385811006] …`); a
+download whose `versionCode` differs is rejected with a logged reason and the
+next source is tried, instead of patching it and silently applying 0 patches.
+APKPure entries are filtered by their reported build *before* downloading.
+`src/utils.py:read_version_code` reads the manifest from a standalone APK or
+from the base APK inside an XAPK/APKM bundle.
+
 ### GitLab release updates
 
 [`scripts/gitlab_publish_release.py`](scripts/gitlab_publish_release.py) updates
@@ -167,6 +197,18 @@ the GitLab `latest` release incrementally:
 * the `latest` tag is **never moved or deleted** during a publish — in GitLab
   that deletes the release and every asset link on it;
 * only the rebuilt APKs' links are added or replaced; other apps stay untouched;
+* APKs the current `manifest.json` no longer references are deleted — older
+  versions of rebuilt apps, leftovers from retired sources, and tool APKs — so
+  the release only ever holds one current build per tracked app/architecture;
+* the prune refuses to run if none of the kept APKs exist in the registry, so a
+  half-written manifest can never wipe the release;
+* a manual publish (no manifest in the bundle) only drops older versions of the
+  same app/arch/patch build, never other apps.
+
+To clean up immediately without waiting for the nightly run, dispatch
+*Rebuild GitLab Release Links* with `prune` enabled
+([rebuild-gitlab-links.yml](.github/workflows/rebuild-gitlab-links.yml)), which
+runs `gitlab_publish_release.py --prune-only`.
 * links lost by an earlier failed run are repaired from the package registry;
 * superseded versions of the *same* app/architecture/patch build are pruned, and
   duplicate package-registry entries are collapsed;

@@ -150,7 +150,10 @@ def _cf_get(url, **kwargs):
         # FlareSolverr (the service the workflows already start for the other
         # providers). Try them instead of giving up on APKMirror: the correct
         # build for apps such as Facebook is only served here, while the
-        # fallback mirrors may only have an older/legacy build of that version.
+        # fallback mirrors may only have a different upload of that version.
+        # Each service is tried once: flaresolverr.solve() already retries
+        # internally, and run_build retries the whole APKMirror source once, so
+        # stacking more loops here would only make a hopeless challenge slow.
         for label, browser in (("trawl", _via_trawl), ("FlareSolverr", _via_flaresolverr)):
             try:
                 rendered = browser()
@@ -826,7 +829,10 @@ def get_download_link(version: str, app_name: str, config: dict, arch: str = Non
         # Cell text runs together (e.g. "...707615136Download"), so digits must
         # only be bounded by other digits, not by \b.
         codes = [int(n) for n in re.findall(r"(?<!\d)\d{6,10}(?!\d)", row_text)]
-        preferred = utils.preferred_version_code(target_arch)
+        # Use the version as the CLI reported it: `version` has already been
+        # stripped of variant/build suffixes further up, which would miss the
+        # declared versionCode table.
+        preferred = utils.preferred_version_code(target_arch, original_version)
         if preferred and preferred in codes:
             return -10**12
         return -(max(codes) if codes else 0)

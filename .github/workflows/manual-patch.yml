@@ -117,6 +117,9 @@ jobs:
           TELEGRAM_API_HASH: ${{ inputs.app_name == 'telegram' && inputs.source == 'hushtelegram' && secrets.TELEGRAM_API_HASH || '' }}
           TELEGRAM_UPTODOWN_APK_URL: ${{ inputs.app_name == 'telegram' && inputs.source == 'hushtelegram' && secrets.TELEGRAM_UPTODOWN_APK_URL || '' }}
           FLARESOLVERR_URL: http://localhost:8192/v1
+          # You asked for this one app: an upstream gap should fail loudly here
+          # instead of being reported as a skip like in the nightly run.
+          STRICT_BUILD: "true"
         run: |
           echo "🔧 Building ${{ inputs.app_name }} with ${{ inputs.source }} from a ${{ inputs.architecture }} APK; output is arm64-v8a..."
           python -m src

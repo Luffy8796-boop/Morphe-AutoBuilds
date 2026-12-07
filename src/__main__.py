@@ -2,6 +2,7 @@ import json
 import logging
 import re
 import os
+import time
 from sys import exit
 from pathlib import Path
 from os import getenv
@@ -128,6 +129,14 @@ def _write_build_meta(version_mode: str | None) -> None:
         logging.warning(f"Could not write build_meta.json: {e}")
 
 
+def _apkmirror_blocked() -> bool:
+    """True when the last APKMirror attempt was stopped by Cloudflare."""
+    try:
+        return bool(downloader.apkmirror._blocked_by_cloudflare)
+    except Exception:
+        return False
+
+
 def run_build(
     app_name: str,
     source: str,
@@ -242,9 +251,11 @@ def run_build(
     version = None
     used_method = None
     compat_errors: list[Exception] = []
+    mismatches: list[str] = []
+    declared_code: int | None = None
     for method in download_methods:
         try:
-            apk_path, ver, _ = method(app_name, str(cli), str(patches), source_arch)
+            apk_path, ver, cands = method(app_name, str(cli), str(patches), source_arch)
         except downloader.UnknownPatchCompatibilityError as exc:
             # Each mirror has its own app config, and they can disagree on the
             # package id (stale APKMirror config vs the real package on the
@@ -255,6 +266,23 @@ def run_build(
             logging.warning("Trying the next source (it may use a different package id).")
             compat_errors.append(exc)
             continue
+        if not apk_path and method is downloader.download_apkmirror and _apkmirror_blocked():
+            # APKMirror is the only source for some apps (Facebook's exact
+            # uploads are not mirrored anywhere else) and its failure here is a
+            # Cloudflare challenge, not a missing build. One clean second
+            # attempt usually gets through; without it a single blocked request
+            # loses the app for the whole run.
+            logging.warning(
+                "APKMirror was blocked by Cloudflare this attempt; retrying it "
+                "once before trying the remaining mirrors"
+            )
+            time.sleep(10)
+            try:
+                apk_path, ver, cands = method(app_name, str(cli), str(patches), arch)
+            except downloader.UnknownPatchCompatibilityError as exc:
+                logging.warning(f"{method.__name__}: {exc}")
+                compat_errors.append(exc)
+                continue
         if not apk_path:
             continue
         # A corrupt download must never reach the patcher: repair it, and if
@@ -278,7 +306,25 @@ def run_build(
             downloader.record_rejected_abis(abis)
             apk_path.unlink(missing_ok=True)
             continue
-        input_apk, version = apk_path, ver
+        # Mirrors publish several uploads under one version *name*. The patch
+        # CLI declares the exact versionCode it was built against, and patching
+        # a different upload silently applies 0 patches. Reject the wrong build
+        # here so the next source (or the next ABI) gets a chance.
+        expected_code = utils.preferred_version_code(arch, ver)
+        actual_code = utils.read_version_code(apk_path)
+        if expected_code and actual_code and actual_code != expected_code:
+            logging.warning(
+                f"Discarding download from {method.__name__} for {app_name} {ver}: "
+                f"build versionCode {actual_code} but the patches target "
+                f"{expected_code}; trying next source"
+            )
+            mismatches.append(
+                f"{method.__name__}: versionCode {actual_code} (patches need {expected_code})"
+            )
+            declared_code = expected_code
+            apk_path.unlink(missing_ok=True)
+            continue
+        input_apk, version, candidates = apk_path, ver, cands
         used_method = method
         # Record how the version was chosen (latest store vs patch-declared)
         # while it is still known; build records persist it for the planner.
@@ -288,6 +334,19 @@ def run_build(
     if input_apk is None or not used_method or not version:
         logging.error(f"❌ Failed to download APK for {app_name}")
         logging.error("All download sources failed. Skipping this app.")
+        expected = declared_code or utils.preferred_version_code(arch)
+        if mismatches and expected:
+            # Every source offered a build the patches do not target. Say so
+            # plainly instead of the generic "no download" message: the fix is
+            # upstream (a mirror publishing the declared build), not in CI.
+            detail = "; ".join(mismatches[:6])
+            raise downloader.UpstreamUnavailableError(
+                f"No source has the build the patches target for {app_name} "
+                f"({arch}): patches declare versionCode {expected}, but every "
+                f"reachable source served a different upload ({detail}). "
+                f"Patch the build for versionCode {expected} or wait for a "
+                f"patch update aimed at an available build."
+            )
         if compat_errors and len(compat_errors) == len(download_methods):
             # Every source rejected the package as unsupported: surface the
             # clear error instead of a generic "no download" so the patch
@@ -650,6 +709,82 @@ def _build_arches_with_fallback(app_name: str, source: str, arches: list[str]) -
     return built_apks
 
 
+def resolve_build_arches(app_name: str, source: str, arch_config: list, requested: str = "") -> list[str]:
+    """Decide which architectures to build for one (app, source).
+
+    ``arch-config.json`` is the build plan; a manual run may still ask for a
+    specific architecture. When it asks for one the app is not configured for
+    (the manual workflow defaults to ``universal``), the configured set wins:
+    publishing an unplanned architecture adds a release asset the planner never
+    tracks, i.e. a duplicate of the app that is never updated or pruned.
+    """
+    configured = None
+    for config in arch_config or []:
+        if config.get("app_name") == app_name and config.get("source") == source:
+            configured = config.get("arches") or ["universal"]
+            break
+
+    requested = (requested or "").strip()
+    if requested and configured:
+        known = {downloader.normalize_arch(a) for a in configured}
+        if downloader.normalize_arch(requested) in known:
+            return [requested]
+        logging.warning(
+            f"{app_name}/{source} is configured for {configured}, not {requested!r}; "
+            f"building {configured} instead so the release stays consistent with "
+            f"the build plan"
+        )
+        return configured
+    if requested:
+        return [requested]
+    return configured or ["universal"]
+
+
+def _skip_reason(exc: Exception) -> str:
+    """Explain why an app cannot be built without blaming the pipeline."""
+    if isinstance(exc, downloader.UpstreamUnavailableError):
+        return f"the exact build the patches target is not available on any reachable mirror: {exc}"
+    return f"the patch source does not support this app: {exc}"
+
+
+def _strict_builds() -> bool:
+    """True when a skipped app must fail the job (manual runs, PR checks)."""
+    return (getenv("STRICT_BUILD") or "").strip().lower() in ("1", "true", "yes")
+
+
+_SKIPPED = False
+
+
+def _was_skipped() -> bool:
+    return _SKIPPED
+
+
+def _build_or_skip(app_name: str, source: str, arches: list[str]) -> list[str]:
+    """Build, or report an unfixable upstream gap without failing the run.
+
+    A patch author naming a build no mirror serves, or a patch source that
+    stopped supporting an app, is not a pipeline defect: the previous APK stays
+    published and the run continues. Scheduled builds therefore warn and skip;
+    manual runs set STRICT_BUILD so the job still goes red when you are watching.
+    """
+    global _SKIPPED
+    try:
+        return _build_arches_with_fallback(app_name, source, arches)
+    except (downloader.UpstreamUnavailableError, downloader.UnknownPatchCompatibilityError) as exc:
+        if _strict_builds():
+            raise
+        _SKIPPED = True
+        logging.warning("=" * 70)
+        logging.warning(f"⚠️ SKIPPED {app_name} ({source}): {_skip_reason(exc)}")
+        logging.warning(
+            "The previously published APK stays in the release; nothing was "
+            "replaced. This clears up when the mirror publishes that build or "
+            "the patch source targets an available one."
+        )
+        logging.warning("=" * 70)
+        return []
+
+
 def main():
     app_name = getenv("APP_NAME")
     source = getenv("SOURCE")
@@ -678,9 +813,10 @@ def main():
     print(f"\n🎯 Built {len(built_apks)} APK(s) for {app_name}:")
     for apk in built_apks:
         print(f"  📱 {Path(apk).name}")
-    if not built_apks:
+    if not built_apks and not _was_skipped():
         logging.error(f"❌ No APKs built for {app_name}; failing the job.")
         exit(1)
+
 
 if __name__ == "__main__":
     main()
