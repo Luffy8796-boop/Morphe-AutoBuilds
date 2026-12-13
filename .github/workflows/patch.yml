@@ -331,6 +331,10 @@ jobs:
             echo "✅ manifest.json built:"
             jq '.entries | length' manifest.json || true
             cp manifest.json ./release-apks/manifest.json
+            python scripts/generate_fdroid_index.py \
+              --manifest manifest.json \
+              --apks-dir ./release-apks \
+              --output ./release-apks/index-v2.json || echo "⚠️ generate_fdroid_index.py failed; continuing."
           fi
 
       - name: Validate GitHub Auth
@@ -391,6 +395,23 @@ jobs:
             echo "Release unhealthy; running automatic recovery..."
             python scripts/gitlab_publish_release.py --rebuild-links --tag latest
             python scripts/gitlab_publish_release.py --verify-only --tag latest
+          fi
+
+      - name: Publish to GitHub Releases
+        if: steps.check-apks.outputs.skip_release == 'false' && steps.gitlab-token.outputs.available != 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          release_tag=latest
+          release_title="Morphe APKs - $(date -u +'%Y-%m-%d %H:%M UTC')"
+          if gh release view "$release_tag" >/dev/null 2>&1; then
+            gh release upload "$release_tag" ./release-apks/* --clobber
+            gh release edit "$release_tag" --title "$release_title"
+          else
+            gh release create "$release_tag" ./release-apks/* \
+              --title "$release_title" \
+              --notes "Automated Morphe builds with manifest.json and F-Droid index-v2.json." \
+              --latest
           fi
 
       - name: Publish Summary
