@@ -2,7 +2,7 @@
     "org": "redditinc",
     "name": "reddit",
     "type": "", 
-    "arch": "",
+    "arch": "universal",
     "dpi": "",
     "package" : "com.reddit.frontpage",
     "version" : ""
