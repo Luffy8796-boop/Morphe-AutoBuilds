@@ -61,7 +61,7 @@ jobs:
         if: ${{ inputs.version != '' }}
         run: |
           # Update app config with specific version
-          for dir in apps/apkmirror apps/apkpure apps/uptodown; do
+          for dir in apps/apkmirror apps/apkpure apps/uptodown apps/github; do
             config_file="$dir/${{ inputs.app_name }}.json"
             if [ -f "$config_file" ]; then
               echo "Updating $config_file with version ${{ inputs.version }}"
@@ -194,7 +194,7 @@ jobs:
         if: always() && ${{ inputs.replace_in_release == true }}
         env:
           GITLAB_TOKEN: ${{ secrets.GITLAB_TOKEN }}
-          GITLAB_PROJECT_ID: "88812153"
+          GITLAB_PROJECT_ID: ${{ secrets.GITLAB_PROJECT_ID || '88812153' }}
         run: |
           if [ -z "$GITLAB_TOKEN" ]; then
             echo "::notice::Skipping GitLab release health check because GITLAB_TOKEN is not configured."
@@ -227,7 +227,7 @@ jobs:
         if: ${{ inputs.version != '' && always() }}
         run: |
           # Reset version to empty in configs
-          for dir in apps/apkmirror apps/apkpure apps/uptodown; do
+          for dir in apps/apkmirror apps/apkpure apps/uptodown apps/github; do
             config_file="$dir/${{ inputs.app_name }}.json"
             if [ -f "$config_file" ]; then
               echo "Resetting version in $config_file"

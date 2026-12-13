@@ -26,7 +26,7 @@ jobs:
       - name: Rebuild asset links
         env:
           GITLAB_TOKEN: ${{ secrets.GITLAB_TOKEN }}
-          GITLAB_PROJECT_ID: "88812153"
+          GITLAB_PROJECT_ID: ${{ secrets.GITLAB_PROJECT_ID || '88812153' }}
         run: |
           if [ -z "$GITLAB_TOKEN" ]; then
             echo "ERROR: GITLAB_TOKEN is empty!"
@@ -39,6 +39,6 @@ jobs:
         if: ${{ inputs.prune }}
         env:
           GITLAB_TOKEN: ${{ secrets.GITLAB_TOKEN }}
-          GITLAB_PROJECT_ID: "88812153"
+          GITLAB_PROJECT_ID: ${{ secrets.GITLAB_PROJECT_ID || '88812153' }}
         run: |
           python -u scripts/gitlab_publish_release.py --prune-only --tag latest 2>&1

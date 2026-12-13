@@ -322,6 +322,7 @@ def main() -> int:
     apks_dir = Path(args.apks_dir)
     apks = sorted(apks_dir.glob("*.apk"))
     manifest = apks_dir / "manifest.json"
+    fdroid_index = apks_dir / "index-v2.json"
     if not apks:
         logging.info("No APKs to publish; skipping release.")
         return 0
@@ -378,6 +379,10 @@ def main() -> int:
         if manifest.name in existing_names:
             gitlab_api.delete_package_file(manifest.name)
         urls[manifest.name] = gitlab_api.upload_package_file(manifest)
+    if fdroid_index.exists():
+        if fdroid_index.name in existing_names:
+            gitlab_api.delete_package_file(fdroid_index.name)
+        urls[fdroid_index.name] = gitlab_api.upload_package_file(fdroid_index)
 
     # 3. Ensure the release exists without ever moving/deleting its tag.
     # In GitLab, deleting a tag deletes the release and every asset link on it,
