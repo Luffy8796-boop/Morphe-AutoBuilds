@@ -186,22 +186,90 @@ def build_index_v2(
     }
 
 
+def _parse_apk_filename(apk_name: str, app_name: str = "", source: str = "", arch: str = "arm64-v8a") -> tuple[str, str, str, str]:
+    """Extract (app_name, arch, source, version) from <app>-<arch>-<source>-v<version>.apk."""
+    stem = Path(apk_name).stem
+    version = ""
+    if "-v" in stem:
+        prefix, version = stem.rsplit("-v", 1)
+    else:
+        prefix = stem
+    if app_name and prefix.lower().startswith(app_name.lower() + "-"):
+        rest = prefix[len(app_name) + 1 :]
+        if rest.startswith(arch + "-"):
+            rest_src = rest[len(arch) + 1 :]
+            if not source:
+                source = rest_src
+    return app_name, arch, source, version
+
+
+def _upsert_manual_apks(manifest: dict, apk_files: list[Path], app_name: str, source: str, arch: str) -> None:
+    """Upsert manually built APK(s) into manifest['entries'] so manual builds stay in sync."""
+    entries = manifest.setdefault("entries", {})
+    now_iso = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    for apk_path in apk_files:
+        if not apk_path.exists():
+            continue
+        parsed_app, parsed_arch, parsed_src, parsed_ver = _parse_apk_filename(
+            apk_path.name, app_name=app_name, source=source, arch=arch
+        )
+        key = f"{parsed_app}|{parsed_src}|{parsed_arch}"
+        entry = entries.setdefault(
+            key,
+            {
+                "app_name": parsed_app,
+                "source": parsed_src,
+                "arch": parsed_arch,
+            },
+        )
+        entry["apk"] = apk_path.name
+        if parsed_ver:
+            entry["built_version"] = parsed_ver
+        vc = _read_version_code(apk_path)
+        if vc is not None:
+            entry["version_code"] = vc
+        entry["updated_at"] = now_iso
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Generate F-Droid index-v2.json from manifest.json")
     parser.add_argument("--manifest", default="manifest.json", help="Path to manifest.json")
+    parser.add_argument("--existing-index", default="", help="Optional existing index-v2.json to preserve packages from")
     parser.add_argument("--apks-dir", default="release-apks", help="Directory containing built APKs")
+    parser.add_argument("--update-apks", nargs="*", default=[], help="Manually built APK file(s) to upsert into manifest")
+    parser.add_argument("--app-name", default="", help="App name for --update-apks")
+    parser.add_argument("--source", default="", help="Source name for --update-apks")
+    parser.add_argument("--arch", default="arm64-v8a", help="Arch for --update-apks")
     parser.add_argument("--output", default="index-v2.json", help="Output path for index-v2.json")
     parser.add_argument("--repo-name", default="Morphe AutoBuilds", help="F-Droid repo display name")
     args = parser.parse_args()
 
     manifest_path = Path(args.manifest)
-    if not manifest_path.exists():
+    if manifest_path.exists():
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    elif args.update_apks:
+        manifest = {"entries": {}}
+    else:
         print(f"Manifest not found: {manifest_path}; skipping index-v2.json generation")
         return 0
 
-    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    if args.update_apks:
+        apk_paths = [Path(p) for p in args.update_apks]
+        _upsert_manual_apks(manifest, apk_paths, args.app_name, args.source, args.arch)
+        manifest_path.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+
     apks_dir = Path(args.apks_dir) if args.apks_dir else None
     index = build_index_v2(manifest, apks_dir=apks_dir, repo_name=args.repo_name)
+
+    if args.existing_index and Path(args.existing_index).exists():
+        try:
+            existing = json.loads(Path(args.existing_index).read_text(encoding="utf-8"))
+            existing_pkgs = existing.get("packages") or {}
+            # Keep any packages from existing index-v2.json not yet in manifest
+            for pkg_id, pkg_data in existing_pkgs.items():
+                index["packages"].setdefault(pkg_id, pkg_data)
+        except Exception:
+            pass
 
     output_path = Path(args.output)
     output_path.write_text(json.dumps(index, indent=2), encoding="utf-8")

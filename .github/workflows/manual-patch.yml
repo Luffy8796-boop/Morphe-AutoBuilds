@@ -178,6 +178,18 @@ jobs:
             --release "$release_tag" \
             --keep-file keep_apks.txt
 
+          gh release download "$release_tag" -p "manifest.json" -p "index-v2.json" --clobber 2>/dev/null || true
+          python scripts/generate_fdroid_index.py \
+            --manifest manifest.json \
+            --existing-index index-v2.json \
+            --apks-dir . \
+            --update-apks *.apk \
+            --app-name "${{ inputs.app_name }}" \
+            --source "${{ inputs.source }}" \
+            --arch "arm64-v8a" \
+            --output index-v2.json
+          gh release upload "$release_tag" manifest.json index-v2.json --clobber
+
       - name: Verify GitLab Release Health
         if: always() && ${{ inputs.replace_in_release == true }}
         env:
