@@ -135,12 +135,20 @@ def build_index_v2(
         if not app_name or not apk_name:
             continue
 
-        package_id = (entry.get("package") or "").strip() or _find_package_id(app_name)
-        if not package_id:
-            continue
-
         apk_path = (apks_dir / apk_name) if apks_dir else Path(apk_name)
         read_vc, size, sha256 = _file_info(apk_path)
+
+        package_id = (entry.get("package") or "").strip() or _find_package_id(app_name)
+        if app_name == "telegram" and apk_path.exists():
+            try:
+                with zipfile.ZipFile(apk_path) as zf:
+                    manifest_bytes = zf.read("AndroidManifest.xml")
+                if "org.telegram.messenger.web".encode("utf-16le") in manifest_bytes or b"org.telegram.messenger.web" in manifest_bytes:
+                    package_id = "org.telegram.messenger.web"
+            except Exception:
+                pass
+        if not package_id:
+            continue
 
         version_code = read_vc or entry.get("version_code") or _version_to_int(built_version)
         version_name = built_version or str(version_code)
