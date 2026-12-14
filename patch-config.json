@@ -23,6 +23,10 @@
     {
       "app_name": "ab-download-manager",
       "source": "slim"
+    },
+    {
+      "app_name": "twitch",
+      "source": "jordanwoodson"
     }
   ]
 }
