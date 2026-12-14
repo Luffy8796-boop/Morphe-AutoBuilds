@@ -27,6 +27,10 @@
     {
       "app_name": "twitch",
       "source": "jordanwoodson"
+    },
+    {
+      "app_name": "google-maps",
+      "source": "kazexor"
     }
   ]
 }

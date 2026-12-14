@@ -88,5 +88,10 @@
     "app_name": "twitch",
     "source": "jordanwoodson",
     "arches": ["arm64-v8a"]
+  },
+  {
+    "app_name": "google-maps",
+    "source": "kazexor",
+    "arches": ["arm64-v8a"]
   }
 ]

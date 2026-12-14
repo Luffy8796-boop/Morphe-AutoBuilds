@@ -3,8 +3,8 @@
     "name": "maps",
     "release_prefix": "google-maps",
     "type": "BUNDLE",
-    "arch": "universal",
-    "dpi": "480-640dpi",
+    "arch": "arm64-v8a",
+    "dpi": "240-640dpi",
     "package": "com.google.android.apps.maps",
-    "version": "26.36.04.973607363"
+    "version": ""
 }
