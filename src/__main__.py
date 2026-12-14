@@ -49,38 +49,6 @@ _FILTERING_PATCHES = re.compile(
 )
 _BUILD_SUFFIX = re.compile(r"(?:\s+build\s+\d+|\s*\(\d+\))\s*$", re.IGNORECASE)
 _PATCH_APP_ALIASES = {"x-new": "x"}
-_RAHUL_TELEGRAM_EXCLUDES = [
-    "Anti-delete messages",
-    "Anti-disappearing media",
-    "Anti-screenshot notification",
-    "Bypass channel restrictions",
-    "Bypass content restrictions",
-    "Bypass integrity check",
-    "Disable auto-update",
-    "Disable channel switching",
-    "Disable telemetry and analytics",
-    "Hide Stories read status",
-    "Hide typing indicator",
-    "Morphe background automation connection",
-    "Morphe Settings",
-    "Prefer in-app login codes",
-    "Remove ads",
-    "Unlock Premium",
-    "Use registered Telegram API credentials",
-    "Voice to music",
-]
-
-
-def _morphe_bundle_args(app_name: str, source: str, idx: int, patch_bundle: Path, exclude_patches: list[str], include_patches: list[str]) -> list[str]:
-    if app_name.lower() == "telegram" and source.lower() == "hushtelegram-combined":
-        if idx == 0:
-            return ["--patches", str(patch_bundle), "-d", "Repair Firebase push registration", *exclude_patches, *include_patches]
-        if idx == 1:
-            args = ["--patches", str(patch_bundle), "-e", "Download speed boost"]
-            for name in _RAHUL_TELEGRAM_EXCLUDES:
-                args.extend(["-d", name])
-            return args
-    return ["--patches", str(patch_bundle), *exclude_patches, *include_patches]
 
 
 def _version_without_build(version: str) -> str:
@@ -594,13 +562,12 @@ def run_build(
                     "java", "-jar", str(cli),
                     "patch",
                 ]
-                for idx, patch_bundle in enumerate(patch_bundles):
-                    morphe_cmd.extend(
-                        _morphe_bundle_args(app_name, source, idx, patch_bundle, exclude_patches, include_patches)
-                    )
-                if (app_name == "amazon-india" and source == "amazon-india-combined") or (
-                    app_name == "telegram" and source.lower() == "hushtelegram-combined"
-                ):
+                for patch_bundle in patch_bundles:
+                    morphe_cmd.extend([
+                        "--patches", str(patch_bundle),
+                        *exclude_patches, *include_patches,
+                    ])
+                if app_name == "amazon-india" and source == "amazon-india-combined":
                     morphe_cmd.extend(["-f", "--continue-on-error"])
                 morphe_cmd.extend([
                     "--out", str(output_apk), str(input_apk),

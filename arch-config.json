@@ -31,7 +31,7 @@
   },
   {
     "app_name": "telegram",
-    "source": "hushtelegram-combined",
+    "source": "hushtelegram",
     "arches": ["universal"]
   },
   {
