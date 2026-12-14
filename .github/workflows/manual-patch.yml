@@ -190,6 +190,42 @@ jobs:
             --output index-v2.json
           gh release upload "$release_tag" manifest.json index-v2.json --clobber
 
+      - name: Publish to GitLab Releases
+        if: ${{ inputs.replace_in_release == true }}
+        env:
+          GITLAB_TOKEN: ${{ secrets.GITLAB_TOKEN }}
+          GITLAB_PROJECT_ID: ${{ secrets.GITLAB_PROJECT_ID || '88812153' }}
+        run: |
+          if [ -z "$GITLAB_TOKEN" ]; then
+            echo "::notice::Skipping GitLab publish because GITLAB_TOKEN is not configured."
+            exit 0
+          fi
+
+          mkdir -p ./release-apks
+          cp -f *.apk ./release-apks/ 2>/dev/null || true
+
+          curl -sfL -H "PRIVATE-TOKEN: $GITLAB_TOKEN" \
+            "https://gitlab.com/api/v4/projects/${GITLAB_PROJECT_ID}/packages/generic/morphe-apks/latest/manifest.json" \
+            -o gitlab_manifest.json || true
+          curl -sfL -H "PRIVATE-TOKEN: $GITLAB_TOKEN" \
+            "https://gitlab.com/api/v4/projects/${GITLAB_PROJECT_ID}/packages/generic/morphe-apks/latest/index-v2.json" \
+            -o gitlab_index.json || true
+
+          python scripts/generate_fdroid_index.py \
+            --manifest gitlab_manifest.json \
+            --existing-index gitlab_index.json \
+            --apks-dir ./release-apks \
+            --update-apks ./release-apks/*.apk \
+            --app-name "${{ inputs.app_name }}" \
+            --source "${{ inputs.source }}" \
+            --arch "arm64-v8a" \
+            --output ./release-apks/index-v2.json
+          cp -f gitlab_manifest.json ./release-apks/manifest.json
+
+          python scripts/gitlab_publish_release.py \
+            --apks-dir ./release-apks \
+            --merge
+
       - name: Verify GitLab Release Health
         if: always() && ${{ inputs.replace_in_release == true }}
         env:
