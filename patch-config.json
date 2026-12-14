@@ -15,6 +15,10 @@
     {
       "app_name": "x-new",
       "source": "piko-dev"
+    },
+    {
+      "app_name": "ab-download-manager",
+      "source": "slim"
     }
   ]
 }

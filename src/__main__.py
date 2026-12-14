@@ -137,6 +137,22 @@ def _apkmirror_blocked() -> bool:
         return False
 
 
+def _is_no_patch_source(source: str) -> bool:
+    """Return True when the source config opts out of patch CLI execution."""
+    source_path = Path("sources") / f"{source}.json"
+    if not source_path.exists():
+        return False
+    try:
+        data = json.loads(source_path.read_text(encoding="utf-8"))
+    except Exception:
+        return False
+    if isinstance(data, dict):
+        return bool(data.get("no_patches"))
+    if isinstance(data, list) and data and isinstance(data[0], dict):
+        return bool(data[0].get("no_patches"))
+    return False
+
+
 def run_build(
     app_name: str,
     source: str,
@@ -154,73 +170,79 @@ def run_build(
     for file in download_files:
         logging.info(f"  - {file.name} ({file.stat().st_size} bytes)")
 
-    # DETECT SOURCE TYPE BASED ON DOWNLOADED FILES
+    no_patches = _is_no_patch_source(source)
     is_morphe = False
     is_revanced = False
+    cli = None
+    patches = None
+    patch_bundles: list[Path] = []
+    preserve_bundle_signature = False
 
-    # Check file contents to determine source type
-    for file in download_files:
-        if "morphe-cli" in file.name.lower():
-            is_morphe = True
-            break
-        elif "revanced-cli" in file.name.lower():
-            is_revanced = True
-            break
-
-    # If not detected by CLI name, check patch file extension
-    if not is_morphe and not is_revanced:
+    if no_patches:
+        logging.info(f"🔧 No-patch mode (ABI & locale slimming only) for source: {source}")
+    else:
+        # DETECT SOURCE TYPE BASED ON DOWNLOADED FILES
+        # Check file contents to determine source type
         for file in download_files:
-            if file.suffix == ".mpp":
+            if "morphe-cli" in file.name.lower():
                 is_morphe = True
                 break
-            elif file.suffix in [".rvp", ".jar"] and "patches" in file.name.lower():
+            elif "revanced-cli" in file.name.lower():
                 is_revanced = True
                 break
 
-    # If still not detected, fallback to source name
-    if not is_morphe and not is_revanced:
-        is_morphe = "morphe" in source.lower() or "custom" in source.lower()
-        is_revanced = not is_morphe  # Default to ReVanced if not Morphe
+        # If not detected by CLI name, check patch file extension
+        if not is_morphe and not is_revanced:
+            for file in download_files:
+                if file.suffix == ".mpp":
+                    is_morphe = True
+                    break
+                elif file.suffix in [".rvp", ".jar"] and "patches" in file.name.lower():
+                    is_revanced = True
+                    break
 
-    logging.info(f"🔍 Detected: {'Morphe' if is_morphe else 'ReVanced'} source type")
+        # If still not detected, fallback to source name
+        if not is_morphe and not is_revanced:
+            is_morphe = "morphe" in source.lower() or "custom" in source.lower()
+            is_revanced = not is_morphe  # Default to ReVanced if not Morphe
 
-    preserve_bundle_signature = False
+        logging.info(f"🔍 Detected: {'Morphe' if is_morphe else 'ReVanced'} source type")
 
-    # FIND FILES BASED ON DETECTED TYPE
-    if is_morphe:
-        # Find Morphe files - prefer non-dev version
-        cli = utils.find_file(download_files, contains="morphe-cli", suffix=".jar", exclude=["dev"])
+        # FIND FILES BASED ON DETECTED TYPE
+        if is_morphe:
+            # Find Morphe files - prefer non-dev version
+            cli = utils.find_file(download_files, contains="morphe-cli", suffix=".jar", exclude=["dev"])
+            if not cli:
+                # Fallback to any Morphe CLI
+                cli = utils.find_file(download_files, contains="morphe", suffix=".jar")
+            
+            if not cli:
+                cli = utils.find_file(download_files, suffix=".jar")
+            patch_bundles = [file for file in download_files if file.suffix.lower() == ".mpp"]
+            patches = utils.find_file(download_files, contains="patches", suffix=".mpp")
+            if not patches:
+                patches = patch_bundles[0] if patch_bundles else None
+        else:
+            # Find ReVanced files
+            cli = utils.find_file(download_files, contains="revanced-cli", suffix=".jar")
+            patches = utils.find_file(download_files, contains="patches", suffix=".rvp")
+            
+            if not patches:
+                # Try .jar extension for patches
+                patches = utils.find_file(download_files, contains="patches", suffix=".jar")
+
+        # Validate tools
         if not cli:
-            # Fallback to any Morphe CLI
-            cli = utils.find_file(download_files, contains="morphe", suffix=".jar")
-        
-        if not cli:
-            cli = utils.find_file(download_files, suffix=".jar")
-        patch_bundles = [file for file in download_files if file.suffix.lower() == ".mpp"]
-        patches = utils.find_file(download_files, contains="patches", suffix=".mpp")
+            logging.error(f"❌ CLI not found for source: {source}")
+            logging.error(f"Available files: {[f.name for f in download_files]}")
+            return None
         if not patches:
-            patches = patch_bundles[0] if patch_bundles else None
-    else:
-        # Find ReVanced files
-        cli = utils.find_file(download_files, contains="revanced-cli", suffix=".jar")
-        patches = utils.find_file(download_files, contains="patches", suffix=".rvp")
-        
-        if not patches:
-            # Try .jar extension for patches
-            patches = utils.find_file(download_files, contains="patches", suffix=".jar")
+            logging.error(f"❌ Patches not found for source: {source}")
+            logging.error(f"Available files: {[f.name for f in download_files]}")
+            return None
 
-    # Validate tools
-    if not cli:
-        logging.error(f"❌ CLI not found for source: {source}")
-        logging.error(f"Available files: {[f.name for f in download_files]}")
-        return None
-    if not patches:
-        logging.error(f"❌ Patches not found for source: {source}")
-        logging.error(f"Available files: {[f.name for f in download_files]}")
-        return None
-
-    logging.info(f"✅ Using CLI: {cli.name}")
-    logging.info(f"✅ Using patches: {', '.join(file.name for file in (patch_bundles if is_morphe else [patches]))}")
+        logging.info(f"✅ Using CLI: {cli.name}")
+        logging.info(f"✅ Using patches: {', '.join(file.name for file in (patch_bundles if is_morphe else [patches]))}")
 
     download_methods = [
         downloader.download_apkmirror,
@@ -246,7 +268,12 @@ def run_build(
     elif app_name == "facebook" and source.lower() == "devanced":
         download_methods = [downloader.download_codeberg]
         logging.info("Devanced Facebook: using Codeberg only (no mirror fallbacks)")
+    elif app_name == "ab-download-manager":
+        download_methods = [downloader.download_github]
+        logging.info("AB Download Manager: using GitHub only")
 
+    cli_arg = str(cli) if cli else ""
+    patches_arg = str(patches) if patches else ""
     input_apk = None
     version = None
     used_method = None
@@ -255,7 +282,7 @@ def run_build(
     declared_code: int | None = None
     for method in download_methods:
         try:
-            apk_path, ver, cands = method(app_name, str(cli), str(patches), source_arch)
+            apk_path, ver, cands = method(app_name, cli_arg, patches_arg, source_arch)
         except downloader.UnknownPatchCompatibilityError as exc:
             # Each mirror has its own app config, and they can disagree on the
             # package id (stale APKMirror config vs the real package on the
@@ -278,7 +305,7 @@ def run_build(
             )
             time.sleep(10)
             try:
-                apk_path, ver, cands = method(app_name, str(cli), str(patches), arch)
+                apk_path, ver, cands = method(app_name, cli_arg, patches_arg, arch)
             except downloader.UnknownPatchCompatibilityError as exc:
                 logging.warning(f"{method.__name__}: {exc}")
                 compat_errors.append(exc)
@@ -530,7 +557,11 @@ def run_build(
         cli_output = None
         try:
             # USE DIFFERENT COMMANDS BASED ON SOURCE TYPE
-            if is_morphe:
+            if no_patches:
+                logging.info("📦 Skipping patch CLI (no-patch slim build); preparing APK for signing...")
+                output_apk.unlink(missing_ok=True)
+                os.replace(input_apk, output_apk)
+            elif is_morphe:
                 logging.info("🔧 Using Morphe patching system...")
                 morphe_cmd = [
                     "java", "-jar", str(cli),
@@ -590,12 +621,13 @@ def run_build(
             output_apk.unlink(missing_ok=True)
             raise
 
-        rejection = _unpatched_build_reason(cli_output, version)
-        if rejection:
-            logging.error(f"❌ {rejection}")
-            input_apk.unlink(missing_ok=True)
-            output_apk.unlink(missing_ok=True)
-            return None
+        if not no_patches:
+            rejection = _unpatched_build_reason(cli_output, version)
+            if rejection:
+                logging.error(f"❌ {rejection}")
+                input_apk.unlink(missing_ok=True)
+                output_apk.unlink(missing_ok=True)
+                return None
 
         # Patch succeeded -> cleanup input and sign.
         input_apk.unlink(missing_ok=True)
@@ -615,7 +647,7 @@ def run_build(
         }.get(arch, ["lib/x86/*", "lib/x86_64/*"])
         stripped = utils.strip_zip_entries(output_apk, strip_patterns)
 
-        need_align = stripped
+        need_align = stripped or no_patches
         if app_name in ("tiktok", "twitter", "x-new"):
             from src.play_updates import disable_play_store_updates
             disable_play_store_updates(output_apk)

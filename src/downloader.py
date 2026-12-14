@@ -348,6 +348,14 @@ def download_platform(
         elif pinned:
             candidates = [pinned]
             version_mode = "pinned"
+        elif not cli and not patches:
+            try:
+                latest = platform_module.get_latest_version(app_name, config)
+            except Exception as e:
+                logging.debug(f"Could not get latest version for {app_name} on {platform}: {e}")
+                latest = None
+            candidates = [latest] if latest else []
+            version_mode = "latest"
         else:
             compat = utils.get_supported_versions(config["package"], cli, patches)
             if compat is None:
