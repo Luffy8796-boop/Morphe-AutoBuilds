@@ -285,12 +285,7 @@ def run_build(
         downloader.download_apkcombo,
     ]
 
-    # HushTelegram supports telegram.org's package, provided here by Uptodown.
-    # Do not fall back to APKMirror's Google Play package.
-    if app_name == "telegram" and source.lower().startswith("hushtelegram"):
-        download_methods = [downloader.download_uptodown]
-        logging.info("Telegram with HushTelegram: using Uptodown only")
-    elif app_name == "proton-mail":
+    if app_name == "proton-mail":
         download_methods = [downloader.download_uptodown]
         logging.info("Proton Mail: using Uptodown only")
     # The Devanced Facebook source is Codeberg-only; HushFacebook uses mirrors.
