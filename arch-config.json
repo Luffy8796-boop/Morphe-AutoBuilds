@@ -30,6 +30,11 @@
     "arches": ["universal"]
   },
   {
+    "app_name": "telegram",
+    "source": "hushtelegram-combined",
+    "arches": ["universal"]
+  },
+  {
     "app_name": "google-photos",
     "source": "rookie",
     "arches": ["arm64-v8a"]

@@ -113,9 +113,9 @@ jobs:
           APK_ARCH: ${{ inputs.architecture }}
           SKIP_LOCALE_SLIMMING: ${{ inputs.skip_locale_slimming }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TELEGRAM_API_ID: ${{ inputs.app_name == 'telegram' && inputs.source == 'hushtelegram' && secrets.TELEGRAM_API_ID || '' }}
-          TELEGRAM_API_HASH: ${{ inputs.app_name == 'telegram' && inputs.source == 'hushtelegram' && secrets.TELEGRAM_API_HASH || '' }}
-          TELEGRAM_UPTODOWN_APK_URL: ${{ inputs.app_name == 'telegram' && inputs.source == 'hushtelegram' && secrets.TELEGRAM_UPTODOWN_APK_URL || '' }}
+          TELEGRAM_API_ID: ${{ inputs.app_name == 'telegram' && startsWith(inputs.source, 'hushtelegram') && secrets.TELEGRAM_API_ID || '' }}
+          TELEGRAM_API_HASH: ${{ inputs.app_name == 'telegram' && startsWith(inputs.source, 'hushtelegram') && secrets.TELEGRAM_API_HASH || '' }}
+          TELEGRAM_UPTODOWN_APK_URL: ${{ inputs.app_name == 'telegram' && startsWith(inputs.source, 'hushtelegram') && secrets.TELEGRAM_UPTODOWN_APK_URL || '' }}
           FLARESOLVERR_URL: http://localhost:8192/v1
           # You asked for this one app: an upstream gap should fail loudly here
           # instead of being reported as a skip like in the nightly run.

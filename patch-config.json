@@ -17,6 +17,10 @@
       "source": "piko-dev"
     },
     {
+      "app_name": "telegram",
+      "source": "hushtelegram-combined"
+    },
+    {
       "app_name": "ab-download-manager",
       "source": "slim"
     }
