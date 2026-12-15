@@ -627,7 +627,9 @@ def run_build(
         # Patch succeeded -> cleanup input and sign.
         input_apk.unlink(missing_ok=True)
 
-        signed_apk = Path(f"{app_name}-{arch}-{name}-v{version}.apk")
+        run_num = getenv("GITHUB_RUN_NUMBER", "").strip()
+        build_tag = f"-b{run_num}" if run_num.isdigit() else ""
+        signed_apk = Path(f"{app_name}-{arch}-{name}{build_tag}-v{version}.apk")
 
         apksigner = utils.find_apksigner()
         if not apksigner:

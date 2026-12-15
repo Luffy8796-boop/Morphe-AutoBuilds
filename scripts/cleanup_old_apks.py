@@ -80,7 +80,8 @@ def identity_prefix(apk_name: str) -> str:
     version marker). E.g. ``youtube-arm64-v8a-morphe-v2.5.0.apk`` ->
     ``youtube-arm64-v8a-morphe``. Falls back to the stem if no marker matches."""
     m = VERSION_MARKER.search(apk_name)
-    return (apk_name[: m.start()] if m else Path(apk_name).stem).lower()
+    prefix = (apk_name[: m.start()] if m else Path(apk_name).stem).lower()
+    return re.sub(r"-b\d+$", "", prefix)
 
 
 def load_keep_set(keep_file: Path) -> Set[str]:
