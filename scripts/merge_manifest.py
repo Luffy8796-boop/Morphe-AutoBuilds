@@ -9,6 +9,7 @@ Inputs:
 Output:
   - manifest.json          (final manifest to attach to the release)
 """
+from datetime import datetime, timezone
 import json
 import sys
 from pathlib import Path
@@ -61,6 +62,7 @@ def main() -> int:
                 entry["apk"] = apk
             if resolved_version:
                 entry["built_version"] = resolved_version
+            entry["updated_at"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
             if "version_agnostic" in rec:
                 entry["version_agnostic"] = bool(rec.get("version_agnostic"))
             if rec.get("version_mode"):
