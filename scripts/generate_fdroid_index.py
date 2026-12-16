@@ -166,6 +166,8 @@ def build_index_v2(
         }
         if arch and arch != "universal":
             manifest_obj["nativecode"] = [arch]
+        elif "-arm64-v8a-" in apk_name:
+            manifest_obj["nativecode"] = ["arm64-v8a"]
 
         pkg_entry = packages.setdefault(
             package_id,

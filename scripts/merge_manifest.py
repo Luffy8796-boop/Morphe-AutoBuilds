@@ -83,6 +83,15 @@ def main() -> int:
     for entry in entries.values():
         entry.pop("pending_source_sig", None)
 
+    # Remove empty ghost entries or duplicate arm64-v8a leftovers when the
+    # planned matrix arch (e.g. universal) now owns the populated APK + source_sig.
+    for k in list(entries.keys()):
+        parts = k.split("|")
+        if len(parts) == 3 and parts[2] == "arm64-v8a":
+            univ_key = f"{parts[0]}|{parts[1]}|universal"
+            if univ_key in entries and entries[univ_key].get("apk"):
+                del entries[k]
+
     with open("manifest.json", "w", encoding="utf-8") as f:
         json.dump(manifest, f, indent=2)
     print(f"Wrote manifest.json with {len(entries)} entries")

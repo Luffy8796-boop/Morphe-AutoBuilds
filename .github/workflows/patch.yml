@@ -223,6 +223,7 @@ jobs:
         env:
           APP_NAME: ${{ matrix.app_name }}
           SOURCE: ${{ matrix.source }}
+          ARCH: ${{ matrix.arch }}
         run: |
           mkdir -p build_records
           # Record every produced APK so manifest can map (app, source, arch) -> filename.
