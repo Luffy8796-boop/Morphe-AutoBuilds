@@ -981,6 +981,10 @@ def plan_incremental(full_matrix: List[dict], old_manifest: Optional[dict],
             "version_mode": (old or {}).get("version_mode", ""),
             # Preserved verbatim; refreshed by the merge step after each build.
             "built_version": old_built_ver,
+            "updated_at": (old or {}).get("updated_at", ""),
+            "version_code": (old or {}).get("version_code"),
+            "size": (old or {}).get("size"),
+            "sha256": (old or {}).get("sha256", ""),
         }
 
         reasons: List[str] = []
@@ -991,7 +995,7 @@ def plan_incremental(full_matrix: List[dict], old_manifest: Optional[dict],
         else:
             if old.get("config_version", "") != cur_app_ver:
                 reasons.append(f"app-version: {old.get('config_version','')!r}->{cur_app_ver!r}")
-            if old.get("source_sig", "") != cur_src_sig:
+            if old_src_sig != cur_src_sig:
                 reasons.append("patch-source-updated")
             if not old.get("built_version", ""):
                 reasons.append("legacy-manifest-missing-built-version")
@@ -1107,9 +1111,11 @@ def plan_incremental(full_matrix: List[dict], old_manifest: Optional[dict],
         if pair in seen_pairs:
             continue
         seen_pairs.add(pair)
-        # Strip 'arch' from the matrix entry to match the original schema that
-        # the existing build-apps job expects.
-        deduped.append({"app_name": e["app_name"], "source": e["source"]})
+        deduped.append({
+            "app_name": e["app_name"],
+            "source": e["source"],
+            "arch": e["arch"],
+        })
 
     # Drop carry-overs whose (app, source) is being rebuilt -- the rebuild will
     # produce fresh APKs for ALL arches of that pair, so the old ones are stale.

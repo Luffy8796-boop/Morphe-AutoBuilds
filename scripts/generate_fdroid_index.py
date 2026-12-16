@@ -136,7 +136,9 @@ def build_index_v2(
             continue
 
         apk_path = (apks_dir / apk_name) if apks_dir else Path(apk_name)
-        read_vc, size, sha256 = _file_info(apk_path)
+        read_vc, read_size, read_sha256 = _file_info(apk_path)
+        size = read_size if read_size is not None else entry.get("size")
+        sha256 = read_sha256 or (entry.get("sha256") or None)
 
         package_id = (entry.get("package") or "").strip() or _find_package_id(app_name)
         if app_name == "telegram" and apk_path.exists():
@@ -151,6 +153,13 @@ def build_index_v2(
             continue
 
         version_code = read_vc or entry.get("version_code") or _version_to_int(built_version)
+        if read_vc is not None:
+            entry["version_code"] = read_vc
+        if read_size is not None:
+            entry["size"] = read_size
+        if read_sha256 is not None:
+            entry["sha256"] = read_sha256
+        entry["package"] = package_id
         version_name = built_version or str(version_code)
         added_ms = _parse_added_ms(entry.get("updated_at"), now_ms)
 
@@ -213,6 +222,21 @@ def _parse_apk_filename(apk_name: str, app_name: str = "", source: str = "", arc
     return app_name, arch, source, version
 
 
+def _configured_arch(app_name: str, source: str, default_arch: str) -> str:
+    """Return the planned arch from arch-config.json if configured, else default_arch."""
+    arch_cfg = ROOT / "arch-config.json"
+    if arch_cfg.exists():
+        try:
+            for item in json.loads(arch_cfg.read_text(encoding="utf-8")):
+                if item.get("app_name") == app_name and item.get("source") == source:
+                    arches = item.get("arches") or []
+                    if arches:
+                        return str(arches[0])
+        except Exception:
+            pass
+    return default_arch
+
+
 def _upsert_manual_apks(manifest: dict, apk_files: list[Path], app_name: str, source: str, arch: str) -> None:
     """Upsert manually built APK(s) into manifest['entries'] so manual builds stay in sync."""
     entries = manifest.setdefault("entries", {})
@@ -223,13 +247,17 @@ def _upsert_manual_apks(manifest: dict, apk_files: list[Path], app_name: str, so
         parsed_app, parsed_arch, parsed_src, parsed_ver = _parse_apk_filename(
             apk_path.name, app_name=app_name, source=source, arch=arch
         )
-        key = f"{parsed_app}|{parsed_src}|{parsed_arch}"
+        target_arch = _configured_arch(parsed_app, parsed_src, parsed_arch)
+        univ_key = f"{parsed_app}|{parsed_src}|universal"
+        if univ_key in entries:
+            target_arch = "universal"
+        key = f"{parsed_app}|{parsed_src}|{target_arch}"
         entry = entries.setdefault(
             key,
             {
                 "app_name": parsed_app,
                 "source": parsed_src,
-                "arch": parsed_arch,
+                "arch": target_arch,
             },
         )
         entry["apk"] = apk_path.name
@@ -238,6 +266,8 @@ def _upsert_manual_apks(manifest: dict, apk_files: list[Path], app_name: str, so
         vc = _read_version_code(apk_path)
         if vc is not None:
             entry["version_code"] = vc
+        entry["size"] = apk_path.stat().st_size
+        entry["sha256"] = hashlib.sha256(apk_path.read_bytes()).hexdigest()
         entry["updated_at"] = now_iso
 
 
@@ -270,6 +300,8 @@ def main() -> int:
 
     apks_dir = Path(args.apks_dir) if args.apks_dir else None
     index = build_index_v2(manifest, apks_dir=apks_dir, repo_name=args.repo_name)
+    # Persist enriched metadata (version_code, size, sha256, package) back to manifest.json
+    manifest_path.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
 
     if args.existing_index and Path(args.existing_index).exists():
         try:

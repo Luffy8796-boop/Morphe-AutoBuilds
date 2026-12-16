@@ -331,11 +331,11 @@ jobs:
           if [ -f manifest.json ]; then
             echo "✅ manifest.json built:"
             jq '.entries | length' manifest.json || true
-            cp manifest.json ./release-apks/manifest.json
             python scripts/generate_fdroid_index.py \
               --manifest manifest.json \
               --apks-dir ./release-apks \
               --output ./release-apks/index-v2.json || echo "⚠️ generate_fdroid_index.py failed; continuing."
+            cp manifest.json ./release-apks/manifest.json
           fi
 
       - name: Validate GitHub Auth
