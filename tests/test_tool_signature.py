@@ -115,6 +115,100 @@ def test_tool_entries_are_recognised():
     assert not planner._is_tool_entry({"name": "piko-patches"})
 
 
+def test_release_signature_omits_branch_sha_and_ignores_release_note_edits():
+    rel = {
+        "tag_name": "v0.0.29",
+        "published_at": "2026-12-12T23:11:14Z",
+        "updated_at": "2026-12-12T23:11:14Z",
+        "assets": [
+            {
+                "name": "patches-0.0.29.mpp",
+                "digest": "sha256:0cf7e6e3",
+                "updated_at": "2026-12-12T23:11:13Z",
+                "size": 100,
+            }
+        ],
+    }
+    with mock.patch.object(planner, "_fetch_github_release_dict", return_value=rel), \
+         mock.patch.object(planner, "_fetch_default_branch_sha", return_value="ed1ade93ce9e") as sha_mock:
+        sig1 = planner._fetch_github_signature("SysAdminDoc", "HushTelegram", "latest")
+        sha_mock.assert_not_called()
+    assert "|sha:" not in sig1, sig1
+    assert sig1 == "v0.0.29@2026-12-12T23:11:14Z|patches-0.0.29.mpp:sha256:0cf7e6e3", sig1
+
+    # Editing release notes (rel.updated_at) without touching assets must not change sig.
+    rel_edited = dict(rel, updated_at="2026-12-19T09:40:18Z")
+    with mock.patch.object(planner, "_fetch_github_release_dict", return_value=rel_edited):
+        sig2 = planner._fetch_github_signature("SysAdminDoc", "HushTelegram", "latest")
+    assert sig2 == sig1
+
+    # Re-uploading an asset (new digest) must still flip the signature.
+    rel_reupload = dict(rel, assets=[dict(rel["assets"][0], digest="sha256:deadbeef")])
+    with mock.patch.object(planner, "_fetch_github_release_dict", return_value=rel_reupload):
+        sig3 = planner._fetch_github_signature("SysAdminDoc", "HushTelegram", "latest")
+    assert sig3 != sig1
+
+
+def test_release_without_assets_keeps_updated_at_and_omits_sha():
+    rel = {
+        "tag_name": "v1.0.0",
+        "published_at": "2026-12-12T00:00:00Z",
+        "updated_at": "2026-12-13T00:00:00Z",
+        "assets": [],
+    }
+    with mock.patch.object(planner, "_fetch_github_release_dict", return_value=rel), \
+         mock.patch.object(planner, "_fetch_default_branch_sha", return_value="abc123def456") as sha_mock:
+        sig = planner._fetch_github_signature("owner", "repo", "latest")
+        sha_mock.assert_not_called()
+    assert sig == "v1.0.0@2026-12-12T00:00:00Z@2026-12-13T00:00:00Z|", sig
+
+
+def test_no_release_fallback_keeps_branch_sha():
+    with mock.patch.object(planner, "_fetch_github_release_dict", return_value=None), \
+         mock.patch.object(planner, "_fetch_default_branch_sha", return_value="abc123def456"):
+        sig = planner._fetch_github_signature("owner", "repo", "latest")
+    assert sig == "@|sha:abc123def456", sig
+    full = f"owner/repo@{sig}"
+    assert planner._normalise_release_sig(full) == full
+
+
+def test_legacy_release_sigs_normalise_without_rebuilding():
+    legacy = (
+        "SysAdminDoc/HushTelegram@v0.0.29@2026-12-12T23:11:14Z@2026-12-12T23:11:14Z"
+        "|patches-0.0.29.mpp:sha256:0cf7e6e3|sha:ed1ade93ce9e"
+    )
+    current = (
+        "SysAdminDoc/HushTelegram@v0.0.29@2026-12-12T23:11:14Z"
+        "|patches-0.0.29.mpp:sha256:0cf7e6e3"
+    )
+    assert planner._normalise_release_sig(legacy) == current
+    assert planner._normalise_release_sig("empty:slim") == "empty:slim"
+
+    # Legacy manifest with |sha: and rel.updated_at must carry over cleanly.
+    matrix = [{"app_name": "telegram", "source": "hushtelegram", "arch": "universal"}]
+    manifest = {
+        "entries": {
+            "telegram|hushtelegram|universal": {
+                "app_name": "telegram",
+                "source": "hushtelegram",
+                "arch": "universal",
+                "config_version": "",
+                "source_sig": legacy,
+                "apk": "telegram-arm64-v8a-hushtelegram-b300-v13.4.6.apk",
+                "built_version": "13.4.6",
+            }
+        }
+    }
+    with mock.patch.object(planner, "get_source_signature", return_value=current), \
+         mock.patch.object(planner, "fetch_recommended_version", return_value=""):
+        build, carry, entries = planner.plan_incremental(
+            matrix, manifest, ["telegram-arm64-v8a-hushtelegram-b300-v13.4.6.apk"]
+        )
+    assert build == [], f"Legacy migration must not rebuild: {build}"
+    assert carry == ["telegram-arm64-v8a-hushtelegram-b300-v13.4.6.apk"]
+    assert entries["telegram|hushtelegram|universal"]["source_sig"] == current
+
+
 def main():
     tests = [
         value

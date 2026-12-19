@@ -50,7 +50,7 @@ def _entry(apk="app-universal-src-v1.0.apk", built="1.0", sig="sig-1",
 def _plan(entry, store_latest="2.0", recommended="", current_sig="sig-1"):
     matrix = [{"app_name": "app", "source": "src", "arch": "universal"}]
     manifest = {"entries": {"app|src|universal": entry}}
-    with mock.patch.object(planner, "load_app_config_version", lambda app: entry["config_version"]), \
+    with mock.patch.object(planner, "load_app_config", lambda app: ({"version": entry["config_version"]}, "apkmirror")), \
          mock.patch.object(planner, "get_source_signature", lambda src: current_sig), \
          mock.patch.object(planner, "fetch_recommended_version", lambda app, src: recommended), \
          mock.patch.object(planner, "fetch_latest_app_version", lambda app: store_latest):
@@ -59,7 +59,7 @@ def _plan(entry, store_latest="2.0", recommended="", current_sig="sig-1"):
 
 def test_version_agnostic_app_rebuilds_when_store_releases_newer_version():
     build, carry, entries = _plan(_entry(agnostic=True), store_latest="2.0")
-    assert build == [{"app_name": "app", "source": "src"}]
+    assert build == [{"app_name": "app", "source": "src", "arch": "universal"}]
     assert carry == []
     assert entries["app|src|universal"]["apk"] == "app-universal-src-v1.0.apk"
 
@@ -85,17 +85,17 @@ def test_pinned_config_version_does_not_rebuild_on_store_bump():
 
 def test_patches_declaring_a_newer_version_trigger_rebuild():
     build, _, _ = _plan(_entry(agnostic=False), store_latest="1.0", recommended="2.0")
-    assert build == [{"app_name": "app", "source": "src"}]
+    assert build == [{"app_name": "app", "source": "src", "arch": "universal"}]
 
 
 def test_patch_source_change_triggers_rebuild():
     build, _, _ = _plan(_entry(agnostic=False), store_latest="1.0", current_sig="sig-2")
-    assert build == [{"app_name": "app", "source": "src"}]
+    assert build == [{"app_name": "app", "source": "src", "arch": "universal"}]
 
 
 def test_new_app_entry_triggers_rebuild():
     build, _, _ = _plan(_entry(apk="", built=""), store_latest="1.0", current_sig="sig-1")
-    assert build == [{"app_name": "app", "source": "src"}]
+    assert build == [{"app_name": "app", "source": "src", "arch": "universal"}]
 
 
 def main():

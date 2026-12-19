@@ -147,6 +147,8 @@ def build_index_v2(
                     manifest_bytes = zf.read("AndroidManifest.xml")
                 if "org.telegram.messenger.web".encode("utf-16le") in manifest_bytes or b"org.telegram.messenger.web" in manifest_bytes:
                     package_id = "org.telegram.messenger.web"
+                else:
+                    package_id = "org.telegram.messenger"
             except Exception:
                 pass
         if not package_id:
@@ -218,7 +220,7 @@ def _parse_apk_filename(apk_name: str, app_name: str = "", source: str = "", arc
         if rest.startswith(arch + "-"):
             rest_src = rest[len(arch) + 1 :]
             if not source:
-                source = rest_src
+                source = re.sub(r"-b\d+$", "", rest_src)
     return app_name, arch, source, version
 
 

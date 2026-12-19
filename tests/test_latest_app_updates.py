@@ -46,7 +46,7 @@ class LatestAppUpdateTests(unittest.TestCase):
 
     def test_newer_apkmirror_version_triggers_rebuild(self):
         (build_matrix, _, _), fetch_latest, fetch_recommended = self.plan("1.101.0")
-        self.assertEqual(build_matrix, [{"app_name": "brave-nightly", "source": "dh6k"}])
+        self.assertEqual(build_matrix, [{"app_name": "brave-nightly", "source": "dh6k", "arch": "arm64-v8a"}])
         fetch_latest.assert_called_once_with("brave-nightly")
         fetch_recommended.assert_not_called()
 

@@ -39,12 +39,17 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s",
                     datefmt="%Y-%m-%d %H:%M:%S")
 
 # Same identity rule as scripts/cleanup_old_apks.py: {app}-{arch}- before -v{version}.apk
-VERSION_MARKER = re.compile(r"-v\d[\d.()+\-]*\.apk$", re.IGNORECASE)
+VERSION_MARKER = re.compile(
+    r"-v\d+(?:\.\d(?:(?!-v\d+\.\d)[\w.+\-() ])*)?\.apk$", re.IGNORECASE
+)
 
 
 def identity_prefix(filename: str) -> str | None:
     m = VERSION_MARKER.search(filename)
-    return filename[:m.start() + 1] if m else None
+    if not m:
+        return None
+    prefix = re.sub(r"-b\d+$", "", filename[:m.start()])
+    return prefix + "-"
 
 
 def manifest_apk_names(manifest: Path) -> set[str]:

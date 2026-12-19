@@ -52,7 +52,9 @@ from typing import List, Set
 # tokens "v8a"/"v7a" inside arm64-v8a / armeabi-v7a do NOT match (they have a
 # letter right after the digit, e.g. "v8a"). Otherwise the identity prefix would
 # be truncated at the arch segment.
-VERSION_MARKER = re.compile(r"-v\d[\d.()+\-]*\.apk$", re.IGNORECASE)
+VERSION_MARKER = re.compile(
+    r"-v\d+(?:\.\d(?:(?!-v\d+\.\d)[\w.+\-() ])*)?\.apk$", re.IGNORECASE
+)
 
 
 def gh_release_assets(release: str) -> List[dict]:

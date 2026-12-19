@@ -368,13 +368,18 @@ def _fetch_github_signature(user: str, repo: str, tag: str) -> str:
     asset_parts.sort()
     assets_sig = ",".join(asset_parts)
 
-    # Commit SHA of the default branch: detects commits/tags/prereleases that are
-    # not reflected in the Release object. Best-effort; '' if unavailable.
-    sha = _fetch_default_branch_sha(user, repo)
-    sha_part = f"|sha:{sha}" if sha else ""
-
-    # Format: <tag>@<published>@<updated>|<assets_sig><sha_part>
-    return f"{tag_name}@{published}@{updated}|{assets_sig}{sha_part}"
+    # Only fold rel.updated_at into the signature when there are no release
+    # assets to fingerprint. When assets exist, asset digests (or size@updated)
+    # already detect re-uploads; including rel.updated_at triggers spurious
+    # rebuilds on release-note markdown edits.
+    # Default-branch commit SHA is likewise omitted when a release exists so
+    # docs/CI/test commits without a new release do not force rebuilds. The
+    # no-release fallback above still returns '@|sha:<sha>'.
+    # Format with assets:    <tag>@<published>|<assets_sig>
+    # Format without assets: <tag>@<published>@<updated>|
+    if assets_sig:
+        return f"{tag_name}@{published}|{assets_sig}"
+    return f"{tag_name}@{published}@{updated}|"
 
 
 def _fetch_gitlab_signature(project: str, tag: str) -> str:
@@ -486,6 +491,36 @@ def _tool_signature_part(entry: dict, tag: str, provider: str) -> str:
     match = re.match(r"v?(\d+)\.(\d+)", full.split("@", 1)[0])
     minor = f"{match.group(1)}.{match.group(2)}" if match else full.split("@", 1)[0]
     return f"tool:{user}/{repo}@{minor}"
+
+
+_RELEASE_SHA_RE = re.compile(r"\|sha:[0-9a-fA-F]+$")
+_RELEASE_UPDATED_WITH_ASSETS_RE = re.compile(
+    r"^([^|]+)@(\d{4}-\d{2}-\d{2}T[^@|]+)@\d{4}-\d{2}-\d{2}T[^@|]+\|(.+)$"
+)
+
+
+def _normalise_release_sig(sig: str) -> str:
+    """Normalise legacy GitHub release signature tokens for comparison.
+
+    Older manifests appended ``|sha:<default_branch_sha>`` and
+    ``@<rel.updated_at>`` even when a release with fingerprinted assets existed.
+    Stripping those from both stored and incoming release segments prevents a
+    one-time full rebuild on migration and ignores docs/CI commits and
+    release-note edits, while preserving commit-only fallbacks
+    (``<owner>/<repo>@@|sha:<sha>``).
+    """
+    normalised: List[str] = []
+    for part in str(sig or "").split(";"):
+        if not part:
+            continue
+        # Keep commit-only fallbacks intact (no release object exists).
+        if "@|sha:" not in part:
+            part = _RELEASE_SHA_RE.sub("", part)
+            m = _RELEASE_UPDATED_WITH_ASSETS_RE.match(part)
+            if m:
+                part = f"{m.group(1)}@{m.group(2)}|{m.group(3)}"
+        normalised.append(part)
+    return ";".join(normalised)
 
 
 def _without_tool_segments(sig: str, keep_policy_parts: bool = False) -> str:
@@ -936,8 +971,12 @@ def plan_incremental(full_matrix: List[dict], old_manifest: Optional[dict],
         track_latest = bool(app_config and app_config.get("track_latest"))
         cur_src_sig = get_source_signature(src)
         old = old_entries.get(mkey)
-        old_src_sig = _without_tool_segments((old or {}).get("source_sig", ""))
-        cur_src_sig = _without_tool_segments(cur_src_sig, keep_policy_parts=True)
+        old_src_sig = _normalise_release_sig(
+            _without_tool_segments((old or {}).get("source_sig", ""))
+        )
+        cur_src_sig = _normalise_release_sig(
+            _without_tool_segments(cur_src_sig, keep_policy_parts=True)
+        )
         if old and old_src_sig and _is_unreliable_source_sig(cur_src_sig):
             cur_src_sig = old_src_sig
         carried_apk = (old or {}).get("apk", "")

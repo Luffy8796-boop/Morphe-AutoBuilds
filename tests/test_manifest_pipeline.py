@@ -155,9 +155,56 @@ def test_record_merge_and_index() -> None:
             assert "youtube|morphe|arm64-v8a" not in merged["entries"]
             assert merged["entries"]["youtube|morphe|universal"]["apk"] == yt_manual.name
 
-            # 5. cleanup_old_apks identity_prefix ignores -b<run>
+            # 5. cleanup_old_apks & gitlab_publish_release identity_prefix handle -b<run> and -prod.01
             assert cleanup_old_apks.identity_prefix(yt_apk) == "youtube-arm64-v8a-morphe"
             assert cleanup_old_apks.identity_prefix(yt_manual.name) == "youtube-arm64-v8a-morphe"
+            x_apk_old = "x-new-arm64-v8a-piko-patches-b296-v12.50.0-prod.01.apk"
+            x_apk_new = "x-new-arm64-v8a-piko-patches-b300-v12.51.0-prod.01.apk"
+            assert cleanup_old_apks.identity_prefix(x_apk_old) == "x-new-arm64-v8a-piko-patches"
+            assert cleanup_old_apks.identity_prefix(x_apk_new) == "x-new-arm64-v8a-piko-patches"
+            assert cleanup_old_apks.identity_prefix("foo-v2.0-arm64-v8a-src-v1.0.apk") == "foo-v2.0-arm64-v8a-src"
+
+            # Verify gitlab_publish_release regex/prefix matches across -b<run> and -prod.01
+            import re as _re
+            gl_src = (ROOT / "scripts" / "gitlab_publish_release.py").read_text(encoding="utf-8")
+            m_ver = _re.search(r"VERSION_MARKER = re\.compile\(\s*r\"([^\"]+)\"", gl_src)
+            assert m_ver, "Expected VERSION_MARKER in gitlab_publish_release.py"
+            gl_re = _re.compile(m_ver.group(1), _re.IGNORECASE)
+            def _gl_prefix(name: str) -> str:
+                mm = gl_re.search(name)
+                assert mm, f"Failed to match {name}"
+                return _re.sub(r"-b\d+$", "", name[:mm.start()]) + "-"
+            assert _gl_prefix(x_apk_old) == "x-new-arm64-v8a-piko-patches-"
+            assert _gl_prefix(x_apk_new) == "x-new-arm64-v8a-piko-patches-"
+            assert _gl_prefix("foo-v2.0-arm64-v8a-src-v1.0.apk") == "foo-v2.0-arm64-v8a-src-"
+
+            # 6. Telegram switching back from stale .web package to non-.web APK updates package ID
+            tg_non_web = "telegram-arm64-v8a-hushtelegram-b301-v13.4.6.apk"
+            _make_apk(apks_dir / tg_non_web, 74211)
+            stale_manifest = {
+                "entries": {
+                    "telegram|hushtelegram|universal": {
+                        "app_name": "telegram",
+                        "source": "hushtelegram",
+                        "arch": "universal",
+                        "apk": tg_non_web,
+                        "built_version": "13.4.6",
+                        "package": "org.telegram.messenger.web",
+                    }
+                }
+            }
+            tg_idx = generate_fdroid_index.build_index_v2(stale_manifest, apks_dir=apks_dir)
+            assert "org.telegram.messenger" in tg_idx["packages"]
+            assert "org.telegram.messenger.web" not in tg_idx["packages"]
+            assert stale_manifest["entries"]["telegram|hushtelegram|universal"]["package"] == "org.telegram.messenger"
+
+            # 7. _parse_apk_filename strips -b<run> when source is not supplied
+            assert generate_fdroid_index._parse_apk_filename(yt_manual.name, app_name="youtube", arch="arm64-v8a") == (
+                "youtube",
+                "arm64-v8a",
+                "morphe",
+                "21.35.448",
+            )
         finally:
             os.chdir(orig_cwd)
             for k in ("APP_NAME", "SOURCE", "ARCH", "APK_PATH"):
