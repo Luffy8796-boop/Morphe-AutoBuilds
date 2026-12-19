@@ -22,7 +22,7 @@
 + Manifest Permission Trimmer & Android 9/10 Cert Backport
 + Map Region Override & Per-App HTTP/SOCKS5 Proxy Router
 + Maps Aurora Control Hub & Android 18 Guard
-+ Maps Custom App Name & Vector Adaptive Icon Studio
+- Maps Custom App Name & Vector Adaptive Icon Studio
 + Maps GmsCore / MicroG-RE Compatibility Bridge {microgVariant=microg_re}
 + Maps HTTPS Proxy & User CA Certificate Trust
 + Maps Phenotype & Hidden Features Lab
