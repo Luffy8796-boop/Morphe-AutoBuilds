@@ -31,6 +31,10 @@
     {
       "app_name": "google-maps",
       "source": "kazexor"
+    },
+    {
+      "app_name": "discord",
+      "source": "bettercord"
     }
   ]
 }

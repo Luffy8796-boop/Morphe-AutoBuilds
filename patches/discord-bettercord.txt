@@ -1,0 +1,188 @@
++ AI DM draft reply
++ Account & server creation dates
++ Account switcher
++ Alert when you're removed
++ Always expand profile bios
++ Always open links externally
++ Always trust links and files
++ Animation speed & smoothness
++ Anonymous file names
++ Auto-mute / deafen on voice join
++ Auto-mute new servers
++ Auto-spoiler media uploads
++ Banners in Do Not Disturb
++ Better channel menu
++ Better chat composer
++ Better media viewer
++ Better message menu
++ Better server menu
++ Better settings quick jump
++ Better user profile card
++ Better voice control bar
++ Bettercord button on profile bar
++ Bettercord settings
++ Bring back Tenor GIFs
++ Browse & save server emojis
++ Built-in image editor
++ Built-in link shortener
++ Bulk delete messages
++ Bypass NSFW and spoiler gates
++ Bypass client slowmode lock
++ Call connect & join vibration
++ Chat & channel exporter
++ Clean channel names
++ Clean chat input buttons
++ Clean tracking links
++ Clean username display
++ Clone emojis and stickers
++ Complete Quests automatically
++ Complete badges automatically
++ Compress big files
++ Confirm before calling
++ Confirm before joining servers
++ Confirm before reacting
++ Confirm before sending stickers
++ Confirm leaving group DMs
++ Copy Spotify track & cover art
++ Copy bot & webhook embeds
++ Copy code blocks
++ Copy profile bios
++ Copy profile info & connections
++ Custom & local add-ons
++ Custom Rich Presence
++ Custom branding {appName=Discord, packageName=com.discord.bettercord}
++ Custom idle time
++ Custom in-app branding
++ Custom status presets
++ Custom themes
++ Custom wallpapers
++ Delete without a trace
++ Detailed message reactors
++ Direct friend invite links
++ Disable Play Store updates
++ Disable advertising identifiers
++ Disable analytics
++ Disable auto-emoji conversion
++ Disable crash reporting
++ Disable install attribution
++ Disable swipe-to-reply
++ Disable telemetry and touch logging
++ Discord Achievements
++ Discord timestamp builder
++ Double-tap to reply
++ Download voice messages
++ Edit messages on this phone
++ Edit servers locally
++ Edit without "(edited)"
++ Enhanced Developer Mode
++ Exact message timestamps
++ Expand the message bar
++ Fake deafen
++ Fast delete channels
++ Favourite any image or video
++ Fix link previews
++ Fix unknown mentions
++ Force Krisp fullband noise cancellation
++ Force mobile notifications
++ Freeze animated stickers
++ Full typing usernames
++ Full-screen chat in landscape
++ Hide Nitro and Shop upsells
++ Hide blocked or ignored messages
++ Hide profile cosmetics
++ Hide system messages
++ Hide typing indicator
++ HypeSquad house
++ Icon packs
++ Invite link inspector
++ Jump to first message
++ Keep Bluetooth audio clear in calls
++ Keep deleted messages
++ Keep media playing
++ Keep screen awake in calls
++ Leave group DMs silently
++ Listen along
++ Live character counter
++ Live voice call timer
++ Load full-quality images
++ Local friend nicknames
++ Local keyword highlights
++ Local message bookmarks
++ Material You colors
++ Message highlights
++ Message reminders
++ Mutual group DMs
++ Open Spotify links in app
++ Pastel name colors
++ Pause invites
++ Performance & Speed Booster
++ Permissions viewer
++ Persistent message drafts
++ Personal note badges
++ Pin DMs to top
++ Pinned favorite channels
++ Pitch-black AMOLED theme
++ Platform & device spoof
++ Prevent AFK voice disconnect
++ Prevent voice note cancel
++ Preview Discord message links
++ Preview servers without joining
++ Quest rewards claim badge
++ Quick privacy toggles
++ Quick reply snippets
++ Quick text macros & timestamps
++ Quick text transforms
++ Quote & forward anywhere
++ Read all button
++ Recent channels & DMs switcher
++ Reduce chat animations
++ Remove anything
++ Reply without pinging
++ Reveal masked links
++ Reverse image search
++ Role info and member viewer
++ Save avatars and server icons
++ Save emojis & stickers
++ Scheduled quiet hours
++ Selective copy and quote
++ Send Nitro stickers and emojis as links
++ Send audio as voice messages
++ Send long messages
++ Send silent messages
++ Server info
++ Server member & online count
++ Share message as quote
++ Show device indicators
++ Show file sizes when attaching
++ Show hidden channels
++ Show me your name
++ Show owner and mod tags
++ Show timeout duration
++ Skip block/ignore confirmation
++ Skip delete confirmation
++ Skip pin confirmation
++ Skip server onboarding
++ Spoiler & spam word filter
++ Startup & memory profiler
++ Tap mentions to open profiles
++ Translate messages
++ Translate outgoing messages
++ Unfriend & request guard
++ Unlock 1080p/60fps streaming
++ Unlock Discord experiments
++ Unlock Nitro themes
++ Unlock Spotify free features
++ Unlock app icons
++ Unlock soundboard sounds
++ Unread & mentions inbox
++ Use your phone's emojis
++ Use your phone's font
++ User activity notifications
++ User and server reviews
++ User local timezones
++ View raw data
++ Voice call sleep timer
++ Voice channel join & leave alerts
++ Voice channel options
++ Voice channel status editor
++ Voice volume boost (up to 400%)
