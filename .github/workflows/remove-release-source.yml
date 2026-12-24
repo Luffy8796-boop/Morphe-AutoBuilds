@@ -1,0 +1,51 @@
+name: Remove Source from Releases
+
+on:
+  workflow_dispatch:
+    inputs:
+      match:
+        description: "Substring to match and remove (case-insensitive)"
+        type: string
+        required: true
+        default: "kazexor"
+      tag:
+        description: "Release tag to clean"
+        type: string
+        required: true
+        default: "latest"
+      dry_run:
+        description: "Preview removals without deleting anything"
+        type: boolean
+        required: false
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install deps
+        run: pip install requests
+
+      - name: Remove matching APKs and metadata entries
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITLAB_TOKEN: ${{ secrets.GITLAB_TOKEN }}
+          GITLAB_PROJECT_ID: ${{ secrets.GITLAB_PROJECT_ID || '90277943' }}
+        run: |
+          ARGS=(--match "${{ inputs.match }}" --tag "${{ inputs.tag }}")
+          if [ "${{ inputs.dry_run }}" = "true" ]; then
+            ARGS+=(--dry-run)
+          fi
+          python -u scripts/remove_source_from_releases.py "${ARGS[@]}"
