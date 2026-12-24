@@ -1,0 +1,35 @@
++ 120 refresh rate
++ Account sheet cleanup
++ Add microG-RE support
+- Add original microG support
++ Any media app
++ Avoid Flock cameras
++ Better offline maps
++ Black theme
++ Blue pin
++ Bypass Play Services checks
+- Change app name
++ Change package name
++ Customization screen
++ Don't duck media for voice guidance
++ Flock cameras
++ Follow playing media
++ Hide ads and clutter
+- Legacy icon
++ Light map
++ Location provider toggle
++ Map region
++ Media panel can be closed
++ Offline saved places
++ Power saving mode
++ Proxy
++ Rectangle shapes
++ Remove permissions
++ Remove sign-in prompts
++ Remove telemetry
++ Review counts in navigation search
++ Speed cameras
++ Speeding chime
++ Trim account menu
++ Waze alerts
++ Zoom controls in navigation
