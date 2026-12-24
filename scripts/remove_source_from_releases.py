@@ -53,6 +53,23 @@ def filter_manifest(data: dict[str, Any], needle: str) -> tuple[dict[str, Any], 
     return data, removed
 
 
+def _configured_source_for_apk(apk_name: str) -> str | None:
+    cfg_path = Path(__file__).resolve().parent.parent / "patch-config.json"
+    if not cfg_path.exists():
+        return None
+    base = Path(apk_name).name.lower()
+    try:
+        entries = json.loads(cfg_path.read_text(encoding="utf-8")).get("patch_list", [])
+    except Exception:
+        return None
+    for entry in entries:
+        app = str(entry.get("app_name", "")).lower()
+        src = str(entry.get("source", ""))
+        if app and src and (base.startswith(f"{app}-") or base == f"{app}.apk"):
+            return src
+    return None
+
+
 def filter_index_v2(data: dict[str, Any], needle: str) -> tuple[dict[str, Any], list[str]]:
     needle_l = needle.lower()
     removed: list[str] = []
@@ -75,6 +92,38 @@ def filter_index_v2(data: dict[str, Any], needle: str) -> tuple[dict[str, Any], 
                 else:
                     new_versions[vk] = vdata
             if new_versions:
+                meta = pdata.get("metadata")
+                if isinstance(meta, dict):
+                    meta_json = json.dumps(meta).lower()
+                    if needle_l in meta_json:
+                        first_file = next(
+                            (
+                                str(v.get("file", {}).get("name", ""))
+                                for v in new_versions.values()
+                                if isinstance(v, dict) and isinstance(v.get("file"), dict)
+                            ),
+                            "",
+                        )
+                        replacement_src = _configured_source_for_apk(first_file)
+                        new_meta = dict(meta)
+                        if needle_l in str(new_meta.get("authorName", "")).lower():
+                            if replacement_src:
+                                new_meta["authorName"] = replacement_src
+                            else:
+                                new_meta.pop("authorName", None)
+                            removed.append(f"{pkg}:metadata.authorName")
+                        summary = new_meta.get("summary")
+                        if isinstance(summary, dict):
+                            new_summary = dict(summary)
+                            for lang, text in list(new_summary.items()):
+                                if needle_l in str(text).lower():
+                                    if replacement_src:
+                                        new_summary[lang] = f"Patched Android build ({replacement_src})"
+                                    else:
+                                        new_summary[lang] = "Patched Android build"
+                                    removed.append(f"{pkg}:metadata.summary.{lang}")
+                            new_meta["summary"] = new_summary
+                        pdata = {**pdata, "metadata": new_meta}
                 new_packages[pkg] = {**pdata, "versions": new_versions}
             else:
                 removed.append(f"package:{pkg} (empty)")
