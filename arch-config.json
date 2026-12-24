@@ -98,5 +98,10 @@
     "app_name": "discord",
     "source": "bettercord",
     "arches": ["universal"]
+  },
+  {
+    "app_name": "gboard",
+    "source": "noams",
+    "arches": ["arm64-v8a"]
   }
 ]

@@ -35,6 +35,10 @@
     {
       "app_name": "discord",
       "source": "bettercord"
+    },
+    {
+      "app_name": "gboard",
+      "source": "noams"
     }
   ]
 }

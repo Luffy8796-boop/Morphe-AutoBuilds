@@ -1,0 +1,24 @@
++ Access Points menu style
++ Block Google IPC
++ Change emoji size
++ Clipboard Custom Character Limit
++ Clipboard history
++ Close Proactive Suggestions
++ Dictionary downloads
++ Disable Google Play services
++ Enable Inline Autofill Suggestions
++ Enable cursor trackpad mode
++ Fix signature self-check
++ GIF providers
++ Key Shape Selection
++ Keyboard stays left-to-right
++ No-Google settings
++ Offline translation
++ Offline voice typing
++ Package rename
++ Quick Insert
++ Remove Google components
++ Remove network access
++ Runtime feature toggles
++ Space bar row height
++ Top Toolbar Item Count
