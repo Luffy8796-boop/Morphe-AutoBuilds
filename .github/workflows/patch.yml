@@ -26,12 +26,12 @@ jobs:
         uses: actions/checkout@v4
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
-      
+
       - name: Setup Python
         uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      
+
       - name: Download Morphe Tools
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -40,14 +40,14 @@ jobs:
           curl -L "https://github.com/revanced/revanced-cli/releases/latest/download/revanced-cli-all.jar" -o tools/revanced-cli.jar
           curl -L "https://github.com/revanced/revanced-patches/releases/latest/download/patches.jar" -o tools/patches.jar
           curl -L "https://github.com/revanced/revanced-integrations/releases/latest/download/app-release-unsigned.apk" -o tools/integrations.apk
-      
+
       - name: Cache Tools
         uses: actions/cache@v4
         id: cache-tools
         with:
           path: tools/
           key: revanced-tools-${{ hashFiles('patch-config.json', 'arch-config.json') }}
-      
+
       - name: Generate Cache Key
         id: cache-key
         run: echo "cache-key=${{ steps.cache-tools.outputs.cache-key || 'no-cache' }}" >> $GITHUB_OUTPUT
@@ -149,7 +149,8 @@ jobs:
     runs-on: ubuntu-latest
     services:
       flaresolverr:
-        image: ghcr.io/flaresolverr/flaresolverr:latest
+        # image: ghcr.io/flaresolverr/flaresolverr:latest
+        image: ghcr.io/smeinecke/flaresolverr:latest
         ports:
           - 8192:8191
         options: --shm-size=1gb
@@ -159,7 +160,7 @@ jobs:
       fail-fast: false
       matrix:
         include: ${{ fromJson(needs.patch-apps.outputs.matrix) }}
-    
+
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
@@ -215,7 +216,7 @@ jobs:
         run: |
           echo "Building ${{ matrix.app_name }} with ${{ matrix.source }}..."
           sleep $((RANDOM % 30)).$((RANDOM % 100))
-          
+
           python -m src
 
       - name: Record Build Outputs
@@ -297,7 +298,7 @@ jobs:
             echo "✅ $built_count rebuilt APK(s) ready for release"
             echo "skip_release=false" >> $GITHUB_OUTPUT
           fi
-      
+
       - name: Collect All APKs
         if: steps.check-apks.outputs.skip_release == 'false'
         run: |
