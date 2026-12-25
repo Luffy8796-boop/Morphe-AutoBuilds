@@ -103,5 +103,10 @@
     "app_name": "gboard",
     "source": "noams",
     "arches": ["arm64-v8a"]
+  },
+  {
+    "app_name": "truecaller",
+    "source": "heval",
+    "arches": ["arm64-v8a"]
   }
 ]

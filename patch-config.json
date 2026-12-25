@@ -43,6 +43,10 @@
     {
       "app_name": "google-photos",
       "source": "akash-sriram"
+    },
+    {
+      "app_name": "truecaller",
+      "source": "heval"
     }
   ]
 }
