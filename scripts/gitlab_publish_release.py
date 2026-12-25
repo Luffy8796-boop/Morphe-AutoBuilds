@@ -136,6 +136,12 @@ def prune_to_manifest(tag: str) -> int:
 
     stale_links = sorted(n for n in links if n.endswith(".apk") and n not in managed)
     stale_files = sorted(n for n in pkg_apks if n not in managed)
+    if not stale_links and not stale_files:
+        logging.info(
+            "No superseded APKs to prune (%d manifest APK(s) kept)",
+            len(managed & pkg_apks),
+        )
+        return 0
     logging.info(
         "Keeping %d manifest APK(s); pruning %d file(s) and %d link(s)",
         len(managed & pkg_apks), len(stale_files), len(stale_links),

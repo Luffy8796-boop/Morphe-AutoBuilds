@@ -399,6 +399,14 @@ jobs:
             python scripts/gitlab_publish_release.py --verify-only --tag latest
           fi
 
+      - name: Prune Superseded APKs
+        if: steps.check-apks.outputs.skip_release == 'false' && steps.gitlab-token.outputs.available == 'true'
+        env:
+          GITLAB_TOKEN: ${{ secrets.GITLAB_TOKEN }}
+          GITLAB_PROJECT_ID: ${{ secrets.GITLAB_PROJECT_ID || '88812153' }}
+        run: |
+          python scripts/gitlab_publish_release.py --prune-only --tag latest
+
       - name: Publish to GitHub Releases
         if: steps.check-apks.outputs.skip_release == 'false' && steps.gitlab-token.outputs.available != 'true'
         env:

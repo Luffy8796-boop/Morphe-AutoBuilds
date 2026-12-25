@@ -251,6 +251,18 @@ jobs:
             python scripts/gitlab_publish_release.py --verify-only --tag latest
           fi
 
+      - name: Prune Superseded APKs
+        if: ${{ inputs.replace_in_release == true }}
+        env:
+          GITLAB_TOKEN: ${{ secrets.GITLAB_TOKEN }}
+          GITLAB_PROJECT_ID: ${{ secrets.GITLAB_PROJECT_ID || '88812153' }}
+        run: |
+          if [ -z "$GITLAB_TOKEN" ]; then
+            echo "::notice::Skipping GitLab prune because GITLAB_TOKEN is not configured."
+            exit 0
+          fi
+          python scripts/gitlab_publish_release.py --prune-only --tag latest
+
       - name: Publish Summary
         if: ${{ inputs.replace_in_release == true }}
         env:
