@@ -1,11 +1,16 @@
 + AMOLED dark theme
-+ Account avatar
-+ Custom Morphe branding
-+ Enable DCIM folders backup control
-+ Enable Phenotype flag manager
-+ Fix memory style font loading
+- Auto-download AI models
+- Custom branding
++ DCIM & backup folder control
++ External storage & USB media scanner
++ Floating tab bar
 + GmsCore support
-+ Google One Bento Badge
-+ Local creation downloader
-+ Model Readiness Gates
++ Google Photos toolkit
++ Morphe settings
++ Phenotype flag manager
++ Remove telemetry & analytics
++ Restore Made for You & creation downloads
++ Share privacy & EXIF scrubber
 + Spoof features
++ Story fonts & Memory carousel
++ Timeline folder filter

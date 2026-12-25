@@ -39,6 +39,10 @@
     {
       "app_name": "gboard",
       "source": "noams"
+    },
+    {
+      "app_name": "google-photos",
+      "source": "akash-sriram"
     }
   ]
 }
