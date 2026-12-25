@@ -189,7 +189,7 @@ def test_publish_is_incremental_and_prunes_only_superseded():
         with mock.patch.object(api, "list_package_files", lambda: [dict(f) for f in package]), \
              mock.patch.object(api, "list_asset_links", lambda tag: [dict(l) for l in links]), \
              mock.patch.object(api, "upload_package_file", fake_upload), \
-             mock.patch.object(api, "delete_package_file", lambda n: deleted_files.append(n) or True), \
+             mock.patch.object(api, "delete_package_file", lambda n, **_k: deleted_files.append(n) or True), \
              mock.patch.object(api, "delete_asset_link", lambda tag, i: deleted_links.append(i) or True), \
              mock.patch.object(api, "dedupe_package_files", lambda: 0), \
              mock.patch.object(api, "ensure_release", lambda *a, **k: {}), \
@@ -235,7 +235,7 @@ def _run_publish(work, links, package, manifest_entries=None, managed=None):
          mock.patch.object(api, "list_asset_links", lambda tag: [dict(l) for l in links]), \
          mock.patch.object(api, "upload_package_file", fake_upload), \
          mock.patch.object(api, "delete_package_file",
-                           lambda n: deleted_files.append(n) or True), \
+                           lambda n, **_k: deleted_files.append(n) or True), \
          mock.patch.object(api, "delete_asset_link",
                            lambda tag, i: deleted_links.append(i) or True), \
          mock.patch.object(api, "dedupe_package_files", lambda: 0), \
@@ -361,7 +361,7 @@ def test_prune_only_mode_deletes_unreferenced_assets():
              mock.patch.object(api, "delete_asset_link",
                                lambda tag, i: deleted_links.append(i) or True), \
              mock.patch.object(api, "delete_package_file",
-                               lambda n: deleted_files.append(n) or True), \
+                               lambda n, **_k: deleted_files.append(n) or True), \
              mock.patch.object(api, "dedupe_package_files", lambda: 0), \
              mock.patch.object(api, "api", fake_api):
             rc = publish.prune_to_manifest("latest")
@@ -372,6 +372,93 @@ def test_prune_only_mode_deletes_unreferenced_assets():
     assert 1 in deleted_links and 3 in deleted_links
     assert 2 not in deleted_links, "the manifest's current build must survive"
     assert sorted(deleted_files) == ["app-universal-src-v1.apk", "old-tool-1.0.apk"]
+
+
+def test_delete_package_file_uses_package_file_id_endpoint():
+    files = [
+        {"id": 10, "file_name": "stale-b294.apk"},
+        {"id": 11, "file_name": "stale-b294.apk"},
+        {"id": 12, "file_name": "keep-b308.apk"},
+    ]
+    calls = []
+
+    def fake_api(method, path, **kwargs):
+        calls.append((method, path))
+        return FakeResponse(204)
+
+    list_calls = []
+
+    def fake_list():
+        list_calls.append(1)
+        return files
+
+    with mock.patch.object(gitlab_api, "_package_id", lambda: 99), \
+         mock.patch.object(gitlab_api, "list_package_files", fake_list), \
+         mock.patch.object(gitlab_api, "api", fake_api):
+        assert gitlab_api.delete_package_file("stale-b294.apk", files=files) is True
+        assert gitlab_api.delete_package_file("missing.apk", files=files) is True
+
+    assert list_calls == [], "pre-fetched files list must avoid redundant GETs"
+    assert calls == [
+        ("DELETE", "/packages/99/package_files/10"),
+        ("DELETE", "/packages/99/package_files/11"),
+    ]
+
+
+def test_verify_and_rebuild_ignore_stale_unreferenced_apks():
+    api = publish.gitlab_api
+    manifest_file = ROOT / ".verify-manifest.json"
+    manifest_file.write_text(json.dumps({
+        "entries": {
+            "app|src|universal": {"apk": "app-b308-v2.apk"},
+        }
+    }), encoding="utf-8")
+
+    def fake_download(name, dest):
+        shutil.copy(manifest_file, dest)
+        return Path(dest)
+
+    package = [
+        {"id": 1, "file_name": "app-b294-v1.apk"},
+        {"id": 2, "file_name": "app-b308-v2.apk"},
+    ]
+    links = [{"id": 10, "name": "app-b308-v2.apk", "url": "u2"}]
+    created = []
+
+    def fake_api(method, path, **kwargs):
+        if method == "GET" and path == "/releases/latest":
+            return FakeResponse(200, {"name": "n", "description": "d"})
+        if method == "POST" and path.endswith("/assets/links"):
+            created.append(kwargs["json"]["name"])
+            return FakeResponse(201, {"id": 99})
+        raise AssertionError(f"unexpected {method} {path}")
+
+    try:
+        with mock.patch.object(api, "download_package_file", fake_download), \
+             mock.patch.object(api, "list_package_files", lambda: package), \
+             mock.patch.object(api, "list_asset_links", lambda tag: links), \
+             mock.patch.object(api, "ensure_release", lambda *a, **k: {}), \
+             mock.patch.object(api, "dedupe_package_files", lambda: 0), \
+             mock.patch.object(api, "package_file_url", lambda n: f"url/{n}"), \
+             mock.patch.object(api, "api", fake_api):
+            healthy, detail = publish.verify_release_healthy("latest")
+            assert healthy is True, detail
+            assert "1 manifest APKs linked" in detail
+
+            # Rebuild must not re-link stale unreferenced APKs.
+            assert publish.rebuild_all_links("latest") == 0
+            assert created == []
+
+        # Missing link on a current manifest APK must still fail verification.
+        with mock.patch.object(api, "download_package_file", fake_download), \
+             mock.patch.object(api, "list_package_files", lambda: package), \
+             mock.patch.object(api, "list_asset_links", lambda tag: []), \
+             mock.patch.object(api, "api", fake_api):
+            healthy, detail = publish.verify_release_healthy("latest")
+            assert healthy is False
+            assert "app-b308-v2.apk" in detail
+    finally:
+        manifest_file.unlink(missing_ok=True)
 
 
 def main():

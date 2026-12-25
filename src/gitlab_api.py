@@ -28,7 +28,19 @@ _log = logging.getLogger(__name__)
 
 # Retry transient failures (5xx, 429, network errors)
 RETRYABLE_STATUS = {429, 500, 502, 503, 504}
-MAX_RETRIES = 3
+MAX_RETRIES = 4
+
+
+def _retry_delay(response: Any, attempt: int) -> float:
+    """Honor Retry-After on 429/503 responses, falling back to linear backoff."""
+    headers = getattr(response, "headers", None) or {}
+    retry_after = headers.get("Retry-After") or headers.get("retry-after")
+    if retry_after:
+        try:
+            return min(max(float(retry_after), 1.0), 120.0)
+        except (TypeError, ValueError):
+            pass
+    return float((attempt + 1) * 10)
 
 
 def _base() -> str:
@@ -55,13 +67,16 @@ def api(method: str, path: str, **kwargs: Any) -> requests.Response:
     url = f"{_base()}/projects/{_project()}{path}"
     headers = _headers()
     headers.update(kwargs.pop("headers", {}))
+    data = kwargs.get("data")
     last_exc = None
     for attempt in range(MAX_RETRIES):
         try:
+            if attempt > 0 and hasattr(data, "seek"):
+                data.seek(0)
             r = requests.request(method, url, headers=headers, timeout=120, **kwargs)
             if r.status_code in RETRYABLE_STATUS and attempt < MAX_RETRIES - 1:
-                wait = (attempt + 1) * 10
-                _log.warning(f"GitLab {r.status_code} on {method} {path}, retrying in {wait}s (attempt {attempt+1})")
+                wait = _retry_delay(r, attempt)
+                _log.warning(f"GitLab {r.status_code} on {method} {path}, retrying in {wait:g}s (attempt {attempt+1})")
                 time.sleep(wait)
                 continue
             return r
@@ -191,18 +206,72 @@ def dedupe_package_files() -> int:
     return deleted
 
 
+def _resolve_package_id(package: str = PACKAGE_NAME,
+                        version: str = PACKAGE_VERSION) -> int:
+    if package == PACKAGE_NAME and version == PACKAGE_VERSION:
+        return _package_id()
+    r = api(
+        "GET",
+        f"/packages?package_name={package}&package_version={version}&per_page=1",
+    )
+    r.raise_for_status()
+    pkgs = r.json()
+    if pkgs:
+        return int(pkgs[0]["id"])
+    raise RuntimeError(f"package {package}@{version} not found")
+
+
 def delete_package_file(filename: str,
                         package: str = PACKAGE_NAME,
-                        version: str = PACKAGE_VERSION) -> bool:
-    r = api("DELETE", f"/packages/generic/{package}/{version}/{filename}")
-    if r.status_code in (200, 204):
-        _log.info(f"Deleted package file {filename}")
-        return True
-    if r.status_code == 404:
+                        version: str = PACKAGE_VERSION,
+                        files: Optional[List[Dict[str, Any]]] = None) -> bool:
+    """Delete all package file row(s) matching ``filename``.
+
+    GitLab's Generic Packages API does not expose DELETE on
+    ``/packages/generic/:name/:version/:filename`` (it returns 404). Individual
+    files must be deleted via ``DELETE /packages/:package_id/package_files/:id``.
+    """
+    try:
+        package_id = _resolve_package_id(package, version)
+        if files is None:
+            if package == PACKAGE_NAME and version == PACKAGE_VERSION:
+                files = list_package_files()
+            else:
+                files = []
+                page = 1
+                while True:
+                    r = api(
+                        "GET",
+                        f"/packages/{package_id}/package_files?per_page=100&page={page}",
+                    )
+                    r.raise_for_status()
+                    batch = r.json()
+                    files.extend(batch)
+                    if len(batch) < 100:
+                        break
+                    page += 1
+    except Exception as e:
+        _log.warning(f"Could not look up package file {filename} for deletion: {e}")
+        return False
+
+    matches = [f for f in files if f.get("file_name") == filename and f.get("id") is not None]
+    if not matches:
         _log.info(f"Package file {filename} not found (already gone)")
         return True
-    _log.warning(f"Could not delete package file {filename}: {r.status_code} {r.text[:200]}")
-    return False
+
+    ok = True
+    for f in matches:
+        fid = f["id"]
+        r = api("DELETE", f"/packages/{package_id}/package_files/{fid}")
+        if r.status_code in (200, 204, 404):
+            _log.info(f"Deleted package file {filename} (id {fid})")
+        else:
+            _log.warning(
+                f"Could not delete package file {filename} (id {fid}): "
+                f"{r.status_code} {r.text[:200]}"
+            )
+            ok = False
+    return ok
 
 
 def download_package_file(filename: str, dest: str | Path,

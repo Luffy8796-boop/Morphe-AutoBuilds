@@ -127,7 +127,8 @@ def prune_to_manifest(tag: str) -> int:
         return 1
 
     links = link_map(tag)
-    pkg_apks = {f.get("file_name", "") for f in gitlab_api.list_package_files()
+    pkg_files = gitlab_api.list_package_files()
+    pkg_apks = {f.get("file_name", "") for f in pkg_files
                 if f.get("file_name", "").endswith(".apk")}
     if not (managed & pkg_apks):
         logging.error("None of the manifest's APKs exist in the registry; refusing to prune")
@@ -144,7 +145,7 @@ def prune_to_manifest(tag: str) -> int:
         gitlab_api.delete_asset_link(tag, links[name]["id"])
     for name in stale_files:
         logging.info("Deleting superseded package file: %s", name)
-        gitlab_api.delete_package_file(name)
+        gitlab_api.delete_package_file(name, files=pkg_files)
     gitlab_api.dedupe_package_files()
 
     final_names = [l["name"] for l in gitlab_api.list_asset_links(tag)]
@@ -222,13 +223,35 @@ def rebuild_all_links(tag: str) -> int:
 
     links = link_map(tag)
     pkg_files = gitlab_api.list_package_files()
-    apk_names = {f.get("file_name", "") for f in pkg_files
-                 if f.get("file_name", "").endswith(".apk")}
-    logging.info(f"Found {len(apk_names)} APKs in package registry, "
+    pkg_apks = {f.get("file_name", "") for f in pkg_files
+                if f.get("file_name", "").endswith(".apk")}
+
+    # When manifest.json exists, only ensure links for current manifest APKs so
+    # recovery never re-links superseded/stale APKs left in the registry (which
+    # can exhaust GitLab's POST rate limit with HTTP 429).
+    target_apks = pkg_apks
+    try:
+        dest = Path("manifest.rebuild.json")
+        if gitlab_api.download_package_file("manifest.json", dest) is not None:
+            try:
+                referenced = manifest_apk_names(dest)
+            finally:
+                dest.unlink(missing_ok=True)
+            if referenced:
+                skipped = len(pkg_apks - referenced)
+                if skipped:
+                    logging.info(
+                        f"Skipping {skipped} unreferenced/superseded APK(s) not in manifest.json"
+                    )
+                target_apks = pkg_apks & referenced
+    except Exception as e:
+        logging.warning(f"rebuild: could not read manifest.json ({e}); linking all registry APKs")
+
+    logging.info(f"Found {len(target_apks)} target APKs ({len(pkg_apks)} total in registry), "
                  f"{len(links)} existing links")
 
     created = 0
-    for name in sorted(apk_names - set(links)):
+    for name in sorted(target_apks - set(links)):
         url = gitlab_api.package_file_url(name)
         r = gitlab_api.api("POST", f"/releases/{tag}/assets/links",
                            json={"name": name, "url": url, "link_type": "package"})
@@ -246,11 +269,10 @@ def rebuild_all_links(tag: str) -> int:
 def verify_release_healthy(tag: str) -> tuple[bool, str]:
     """Post-publish health check for the GitLab release.
 
-    Returns (healthy, detail). The release must exist, every APK in the package
-    registry must have an asset link (a missing link means the store shows that
-    app as unavailable), and the manifest must not reference APKs that no
-    longer exist. list_asset_links() already retries through GitLab's
-    consistency lag.
+    Returns (healthy, detail). The release must exist, every current APK
+    referenced by ``manifest.json`` (or every registry APK when no manifest is
+    present) must exist in the package registry and have a release asset link.
+    list_asset_links() already retries through GitLab's consistency lag.
     """
     try:
         r = gitlab_api.api("GET", f"/releases/{tag}")
@@ -268,25 +290,44 @@ def verify_release_healthy(tag: str) -> tuple[bool, str]:
     pkg_apks = {f.get("file_name", "") for f in pkg_files
                 if f.get("file_name", "").endswith(".apk")}
 
+    referenced: set[str] = set()
+    try:
+        dest = Path("manifest.verify.json")
+        if gitlab_api.download_package_file("manifest.json", dest) is not None:
+            try:
+                referenced = manifest_apk_names(dest)
+            finally:
+                dest.unlink(missing_ok=True)
+    except Exception as e:
+        logging.warning(f"verify: manifest cross-check skipped: {e}")
+
+    if referenced:
+        stale = sorted(referenced - pkg_apks)
+        if stale:
+            sample = ", ".join(stale[:3])
+            return False, (f"manifest references {len(stale)} APK(s) missing "
+                           f"from the registry (e.g. {sample})")
+        missing_links = sorted(referenced - links)
+        if missing_links:
+            sample = ", ".join(missing_links[:3])
+            return False, (f"{len(missing_links)} manifest APK(s) have no release link "
+                           f"(e.g. {sample})")
+        unreferenced = len(pkg_apks - referenced)
+        if unreferenced:
+            logging.warning(
+                f"verify: {unreferenced} unreferenced/superseded APK(s) still in registry; "
+                "run rebuild-gitlab-links.yml with prune=true to clean them up"
+            )
+        return True, (
+            f"release OK ({len(referenced)} manifest APKs linked, "
+            f"{len(links)} asset links, {len(pkg_apks)} registry APKs)"
+        )
+
     missing_links = sorted(pkg_apks - links)
     if missing_links:
         sample = ", ".join(missing_links[:3])
         return False, (f"{len(missing_links)} package APK(s) have no release link "
                        f"(e.g. {sample})")
-
-    # Manifest cross-check (best effort): every referenced APK must exist.
-    try:
-        dest = Path("manifest.verify.json")
-        if gitlab_api.download_package_file("manifest.json", dest) is not None:
-            referenced = manifest_apk_names(dest)
-            dest.unlink(missing_ok=True)
-            stale = sorted(referenced - pkg_apks)
-            if stale:
-                sample = ", ".join(stale[:3])
-                return False, (f"manifest references {len(stale)} APK(s) missing "
-                               f"from the registry (e.g. {sample})")
-    except Exception as e:
-        logging.warning(f"verify: manifest cross-check skipped: {e}")
 
     return True, f"release OK ({len(links)} asset links, {len(pkg_apks)} package APKs)"
 
@@ -378,15 +419,15 @@ def main() -> int:
     urls: dict[str, str] = {}
     for apk in apks:
         if apk.name in existing_names:
-            gitlab_api.delete_package_file(apk.name)
+            gitlab_api.delete_package_file(apk.name, files=existing_files)
         urls[apk.name] = gitlab_api.upload_package_file(apk)
     if manifest.exists():
         if manifest.name in existing_names:
-            gitlab_api.delete_package_file(manifest.name)
+            gitlab_api.delete_package_file(manifest.name, files=existing_files)
         urls[manifest.name] = gitlab_api.upload_package_file(manifest)
     if fdroid_index.exists():
         if fdroid_index.name in existing_names:
-            gitlab_api.delete_package_file(fdroid_index.name)
+            gitlab_api.delete_package_file(fdroid_index.name, files=existing_files)
         urls[fdroid_index.name] = gitlab_api.upload_package_file(fdroid_index)
 
     # 3. Ensure the release exists without ever moving/deleting its tag.
@@ -497,7 +538,7 @@ def main() -> int:
         gitlab_api.delete_asset_link(args.tag, link["id"])
     for name in stale_files:
         logging.info(f"Deleting superseded package file: {name}")
-        gitlab_api.delete_package_file(name)
+        gitlab_api.delete_package_file(name, files=pkg_files)
 
     # 8. Collapse duplicate package rows left behind by older publishes.
     gitlab_api.dedupe_package_files()
