@@ -133,5 +133,10 @@
     "app_name": "lumo",
     "source": "hxreborn",
     "arches": ["arm64-v8a"]
+  },
+  {
+    "app_name": "duolingo",
+    "source": "hxreborn",
+    "arches": ["arm64-v8a"]
   }
 ]

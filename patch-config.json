@@ -67,6 +67,10 @@
     {
       "app_name": "lumo",
       "source": "hxreborn"
+    },
+    {
+      "app_name": "duolingo",
+      "source": "hxreborn"
     }
   ]
 }

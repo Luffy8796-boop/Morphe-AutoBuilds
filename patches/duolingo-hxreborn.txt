@@ -1,0 +1,11 @@
++ AMOLED dark theme
++ Disable Play Store updates
++ Disable dynamic app icon
++ Disable tracking
+- Enable debug mode
++ Linear lesson progress
++ Prevent screenshot detection
++ Skip collected puzzle pieces
++ Skip lesson widget promos
++ Unlimited RampUp time
++ Unlock premium
