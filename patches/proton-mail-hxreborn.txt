@@ -1,0 +1,16 @@
++ AMOLED dark theme
++ Custom accent color
++ Hide layout components
++ Hide upgrade promotions
++ Keep list position
++ M3E loading indicator
++ Material 3 switches
++ Per-account notifications
++ Remove 'Sent from' signature
++ Remove free accounts limit
++ Scheduled Trash and Spam deletion
++ Swipe to switch accounts
++ Unlock custom time picker
+- Choose launcher icon
+- GmsCore support
++ Disable Play Store updates

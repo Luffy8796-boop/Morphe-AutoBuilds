@@ -1,0 +1,6 @@
++ Fix input spacing
++ Material 3 switches
++ Remove tap highlight
++ Store encryption key in TEE
++ Unlock premium
++ Disable Play Store updates

@@ -1,0 +1,6 @@
++ AMOLED dark theme
++ Custom accent color
++ Hide layout components
++ M3E loading indicator
++ Material 3 switches
++ Disable Play Store updates

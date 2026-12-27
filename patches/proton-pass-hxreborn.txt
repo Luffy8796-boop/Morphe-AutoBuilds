@@ -1,0 +1,12 @@
++ AMOLED dark theme
++ Custom accent color
++ Floating navigation bar
++ Hide layout components
++ Hide navigation bar on scroll
++ Hide promotional messages
++ Hide upgrade promotions
++ M3E loading indicator
++ Material 3 switches
++ Remove free accounts limit
++ Skip autofill confirmation
++ Disable Play Store updates

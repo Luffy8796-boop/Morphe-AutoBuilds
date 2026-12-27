@@ -51,6 +51,22 @@
     {
       "app_name": "proton-vpn",
       "source": "hxreborn"
+    },
+    {
+      "app_name": "proton-pass",
+      "source": "hxreborn"
+    },
+    {
+      "app_name": "proton-mail",
+      "source": "hxreborn"
+    },
+    {
+      "app_name": "proton-authenticator",
+      "source": "hxreborn"
+    },
+    {
+      "app_name": "lumo",
+      "source": "hxreborn"
     }
   ]
 }

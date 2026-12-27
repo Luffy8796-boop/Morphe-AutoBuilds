@@ -113,5 +113,25 @@
     "app_name": "proton-vpn",
     "source": "hxreborn",
     "arches": ["arm64-v8a"]
+  },
+  {
+    "app_name": "proton-pass",
+    "source": "hxreborn",
+    "arches": ["arm64-v8a"]
+  },
+  {
+    "app_name": "proton-mail",
+    "source": "hxreborn",
+    "arches": ["arm64-v8a"]
+  },
+  {
+    "app_name": "proton-authenticator",
+    "source": "hxreborn",
+    "arches": ["arm64-v8a"]
+  },
+  {
+    "app_name": "lumo",
+    "source": "hxreborn",
+    "arches": ["arm64-v8a"]
   }
 ]
