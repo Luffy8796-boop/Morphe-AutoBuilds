@@ -256,11 +256,8 @@ def run_build(
         downloader.download_apkcombo,
     ]
 
-    if app_name == "proton-mail":
-        download_methods = [downloader.download_uptodown]
-        logging.info("Proton Mail: using Uptodown only")
     # The Devanced Facebook source is Codeberg-only; HushFacebook uses mirrors.
-    elif app_name == "facebook" and source.lower() == "devanced":
+    if app_name == "facebook" and source.lower() == "devanced":
         download_methods = [downloader.download_codeberg]
         logging.info("Devanced Facebook: using Codeberg only (no mirror fallbacks)")
     elif app_name == "ab-download-manager":
