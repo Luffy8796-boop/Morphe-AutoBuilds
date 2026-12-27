@@ -108,5 +108,10 @@
     "app_name": "truecaller",
     "source": "heval",
     "arches": ["arm64-v8a"]
+  },
+  {
+    "app_name": "proton-vpn",
+    "source": "hxreborn",
+    "arches": ["arm64-v8a"]
   }
 ]

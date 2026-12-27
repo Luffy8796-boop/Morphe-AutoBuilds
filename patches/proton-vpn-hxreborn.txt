@@ -1,0 +1,19 @@
++ AMOLED dark theme
++ Custom accent color
++ Disable telemetry
++ Enable guest mode
++ Floating navigation bar
++ Hide update and feedback prompts
++ Hide upgrade promotions
++ Material 3 switches
++ Pause VPN
++ Remove server change delay
++ Show free server locations
++ Split tunneling rules
++ Unlock LAN connections
++ Unlock NetShield
++ Unlock connection preferences
++ Unlock custom DNS
++ Unlock profiles
++ Unlock split tunneling
++ Disable Play Store updates

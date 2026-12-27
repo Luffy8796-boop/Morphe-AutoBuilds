@@ -47,6 +47,10 @@
     {
       "app_name": "truecaller",
       "source": "heval"
+    },
+    {
+      "app_name": "proton-vpn",
+      "source": "hxreborn"
     }
   ]
 }
