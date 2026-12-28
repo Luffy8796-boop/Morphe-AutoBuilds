@@ -1,0 +1,34 @@
+name: Check Patch Sources Health
+
+on:
+  workflow_dispatch:
+    inputs:
+      stale_days:
+        description: "Warn if a patch repo has no push in this many days"
+        type: string
+        required: false
+        default: "60"
+  schedule:
+    - cron: '0 7 * * 1'  # Weekly on Mondays at 07:00 UTC
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Check Patch Sources
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Check configured patch repos
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python -u scripts/check_patch_sources.py --stale-days "${{ inputs.stale_days || '60' }}"
