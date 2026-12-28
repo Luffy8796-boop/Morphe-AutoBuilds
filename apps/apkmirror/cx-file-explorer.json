@@ -1,0 +1,10 @@
+{
+  "org": "cx-file-explorer",
+  "name": "cx-file-explorer",
+  "release_prefix": "cx-file-explorer",
+  "type": "APK",
+  "arch": "universal",
+  "dpi": "nodpi",
+  "package": "com.cxinventor.file.explorer",
+  "version": ""
+}

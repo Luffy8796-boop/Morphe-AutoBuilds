@@ -143,5 +143,10 @@
     "app_name": "icon-packer",
     "source": "Hoo",
     "arches": ["armeabi-v7a"]
+  },
+  {
+    "app_name": "cx-file-explorer",
+    "source": "hxreborn",
+    "arches": ["arm64-v8a"]
   }
 ]

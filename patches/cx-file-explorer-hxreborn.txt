@@ -1,0 +1,4 @@
++ AMOLED dark theme
++ Dark theme
++ Disable Play Store updates
++ Unlock premium

@@ -71,6 +71,10 @@
     {
       "app_name": "duolingo",
       "source": "hxreborn"
+    },
+    {
+      "app_name": "cx-file-explorer",
+      "source": "hxreborn"
     }
   ]
 }
