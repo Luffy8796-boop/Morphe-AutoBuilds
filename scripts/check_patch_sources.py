@@ -211,6 +211,13 @@ def main() -> int:
                 issues.append("ARCHIVED")
 
             if plist is not None and pkg:
+                bundle_pkgs = {
+                    cp.get("packageName")
+                    for p in plist
+                    if isinstance(p, dict)
+                    for cp in (p.get("compatiblePackages") or [])
+                    if isinstance(cp, dict) and cp.get("packageName")
+                }
                 app_patches = [
                     p for p in plist
                     if isinstance(p, dict) and (
@@ -224,7 +231,7 @@ def main() -> int:
                         cp.get("packageName") == pkg for cp in (p.get("compatiblePackages") or []) if isinstance(cp, dict)
                     )
                 ]
-                if not specific_patches:
+                if bundle_pkgs and not specific_patches:
                     level = "FAIL"
                     issues.append(f"App `{pkg}` NOT found in bundle")
                 elif cfg_patches:
