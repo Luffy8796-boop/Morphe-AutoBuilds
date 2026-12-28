@@ -75,6 +75,10 @@
     {
       "app_name": "cx-file-explorer",
       "source": "hxreborn"
+    },
+    {
+      "app_name": "glassify",
+      "source": "hxreborn"
     }
   ]
 }
