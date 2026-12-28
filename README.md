@@ -162,7 +162,11 @@ This means a red build now means a real pipeline problem, not upstream churn.
   so new releases, re-uploaded assets and plain commits all trigger a rebuild.
 * **The patches declare support for a newer app version** — when a patch source
   publishes a machine-readable patches list, its highest non-experimental target
-  is compared with the version that was actually built.
+  is compared with the version that was actually built. The planner reads that
+  list from a JSON release asset if one exists, and otherwise from the
+  `patches-list.json` committed in the patch repository at the release tag (or
+  default branch), so Morphe/ReVanced `.mpp`-only releases that add support for
+  a newer app version (for example YouTube 21.35.448) still trigger a rebuild.
 * **The patches are version-agnostic and the app itself was updated** — the
   builder records `version_agnostic: true` in the build records when it used the
   store's newest version (because the CLI declared no specific versions). Only
