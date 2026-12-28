@@ -1,15 +1,15 @@
 [
     {
-      "name": "morphe-google-photos"
+      "name": "gphotos-ultimate"
     },
     {
       "user": "MorpheApp",
       "repo": "morphe-cli",
       "tag": "latest"
-   },
+    },
     {
-      "user": "Akash-Sriram",
-      "repo": "morphe-google-photos",
+      "user": "mjyoke1111",
+      "repo": "gphotos-ultimate",
       "tag": "latest"
     }
 ]

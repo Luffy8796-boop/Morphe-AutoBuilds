@@ -36,7 +36,7 @@
   },
   {
     "app_name": "google-photos",
-    "source": "akash-sriram",
+    "source": "gphotos-ultimate",
     "arches": ["arm64-v8a"]
   },
   {

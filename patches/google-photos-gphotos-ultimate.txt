@@ -1,16 +1,22 @@
 + AMOLED dark theme
-- Auto-download AI models
-- Custom branding
++ Backup Health & Pipeline Ledger
++ Comfort & Cleanup
 + DCIM & backup folder control
 + External storage & USB media scanner
++ Flag Snapshots & Diff
 + Floating tab bar
++ Full-Speed Background Network
 + GmsCore support
 + Google Photos toolkit
++ Library Power
 + Morphe settings
 + Phenotype flag manager
 + Remove telemetry & analytics
 + Restore Made for You & creation downloads
 + Share privacy & EXIF scrubber
 + Spoof features
++ Storage Rescue Planner
 + Story fonts & Memory carousel
 + Timeline folder filter
+- Auto-download AI models
+- Custom branding
