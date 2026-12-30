@@ -1,5 +1,4 @@
 - Dark mode
-+ AMOLED dark theme
 + Remove ads
 + Hide Rufus tab
 + Price history charts
