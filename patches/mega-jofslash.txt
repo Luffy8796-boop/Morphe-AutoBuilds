@@ -1,0 +1,5 @@
++ Block tracking
++ Hide ads
++ Hide promo banners
++ Hide rating prompts
++ Remove unneeded permissions

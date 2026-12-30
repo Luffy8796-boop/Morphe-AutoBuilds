@@ -168,5 +168,10 @@
     "app_name": "smart_launcher",
     "source": "heval",
     "arches": ["arm64-v8a"]
+  },
+  {
+    "app_name": "mega",
+    "source": "jofslash",
+    "arches": ["arm64-v8a"]
   }
 ]
