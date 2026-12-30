@@ -79,6 +79,18 @@
     {
       "app_name": "glassify",
       "source": "hxreborn"
+    },
+    {
+      "app_name": "n0widgets",
+      "source": "gracie"
+    },
+    {
+      "app_name": "muviz-widgets",
+      "source": "hxreborn"
+    },
+    {
+      "app_name": "smart_launcher",
+      "source": "heval"
     }
   ]
 }

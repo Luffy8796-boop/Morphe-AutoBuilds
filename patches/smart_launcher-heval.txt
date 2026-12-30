@@ -1,0 +1,11 @@
++ App menu while locked
++ Disable telemetry
++ Enable Premium
++ Fix Galaxy Buds3 Pro widget
++ Hide hidden apps entry
++ Hide promotions
++ Lock home screen editing again
++ Longer calendar look-ahead
++ Patch settings
++ Shorter random wallpaper interval
++ Spoof signature

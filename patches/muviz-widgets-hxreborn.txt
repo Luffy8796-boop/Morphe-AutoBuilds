@@ -1,0 +1,4 @@
++ Disable Play Store updates
++ Fix clock
++ Fix weather
++ Unlock premium

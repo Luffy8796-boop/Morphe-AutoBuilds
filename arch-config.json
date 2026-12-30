@@ -153,5 +153,20 @@
     "app_name": "glassify",
     "source": "hxreborn",
     "arches": ["arm64-v8a"]
+  },
+  {
+    "app_name": "n0widgets",
+    "source": "gracie",
+    "arches": ["arm64-v8a"]
+  },
+  {
+    "app_name": "muviz-widgets",
+    "source": "hxreborn",
+    "arches": ["arm64-v8a"]
+  },
+  {
+    "app_name": "smart_launcher",
+    "source": "heval",
+    "arches": ["arm64-v8a"]
   }
 ]
