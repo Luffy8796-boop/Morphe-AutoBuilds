@@ -220,6 +220,7 @@ jobs:
             --app-name "${{ inputs.app_name }}" \
             --source "${{ inputs.source }}" \
             --arch "arm64-v8a" \
+            --gitlab-safe-names \
             --output ./release-apks/index-v2.json
           cp -f gitlab_manifest.json ./release-apks/manifest.json
 

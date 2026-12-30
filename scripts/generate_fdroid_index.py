@@ -115,10 +115,18 @@ def _file_info(apk_path: Path) -> tuple[int | None, int | None, str | None]:
     return version_code, size, sha256
 
 
+def _safe_filename(name: str) -> str:
+    """Match src/gitlab_api.py safe_filename() for GitLab generic package URLs."""
+    name = name.replace("(", "-").replace(")", "")
+    safe = "".join(c for c in name if c.isascii() and (c.isalnum() or c in "._-"))
+    return safe or "file"
+
+
 def build_index_v2(
     manifest: dict,
     apks_dir: Path | None = None,
     repo_name: str = "Morphe AutoBuilds",
+    safe_filenames: bool = False,
 ) -> dict:
     now_ms = int(time.time() * 1000)
     packages: dict[str, dict] = {}
@@ -165,7 +173,8 @@ def build_index_v2(
         version_name = built_version or str(version_code)
         added_ms = _parse_added_ms(entry.get("updated_at"), now_ms)
 
-        file_obj: dict[str, object] = {"name": f"/{apk_name}"}
+        indexed_name = _safe_filename(apk_name) if safe_filenames else apk_name
+        file_obj: dict[str, object] = {"name": f"/{indexed_name}"}
         if size is not None:
             file_obj["size"] = size
         if sha256 is not None:
@@ -284,6 +293,7 @@ def main() -> int:
     parser.add_argument("--arch", default="arm64-v8a", help="Arch for --update-apks")
     parser.add_argument("--output", default="index-v2.json", help="Output path for index-v2.json")
     parser.add_argument("--repo-name", default="Morphe AutoBuilds", help="F-Droid repo display name")
+    parser.add_argument("--gitlab-safe-names", action="store_true", help="Sanitize APK filenames in index-v2.json to match GitLab generic package uploads")
     args = parser.parse_args()
 
     manifest_path = Path(args.manifest)
@@ -301,7 +311,12 @@ def main() -> int:
         manifest_path.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
 
     apks_dir = Path(args.apks_dir) if args.apks_dir else None
-    index = build_index_v2(manifest, apks_dir=apks_dir, repo_name=args.repo_name)
+    index = build_index_v2(
+        manifest,
+        apks_dir=apks_dir,
+        repo_name=args.repo_name,
+        safe_filenames=args.gitlab_safe_names,
+    )
     # Persist enriched metadata (version_code, size, sha256, package) back to manifest.json
     manifest_path.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
 
@@ -311,6 +326,12 @@ def main() -> int:
             existing_pkgs = existing.get("packages") or {}
             # Keep any packages from existing index-v2.json not yet in manifest
             for pkg_id, pkg_data in existing_pkgs.items():
+                if args.gitlab_safe_names and isinstance(pkg_data, dict):
+                    for vdata in (pkg_data.get("versions") or {}).values():
+                        fobj = vdata.get("file") if isinstance(vdata, dict) else None
+                        if isinstance(fobj, dict) and isinstance(fobj.get("name"), str):
+                            raw_name = fobj["name"].lstrip("/")
+                            fobj["name"] = f"/{_safe_filename(raw_name)}"
                 index["packages"].setdefault(pkg_id, pkg_data)
         except Exception:
             pass
