@@ -13,7 +13,7 @@
 + Hide search subcategory tray
 + Hide Amazon Now search tray
 + Hide cart recommendation trays
-+ Quiet Rufus proactive cues
+- Quiet Rufus proactive cues
 + Hide automatic screenshot sharing
 + Tap-to-play shopping web videos
 + Choose optional Tab bar shortcuts
