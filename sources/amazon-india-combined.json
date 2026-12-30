@@ -21,5 +21,10 @@
     "user": "semi-column",
     "repo": "window-shopper",
     "tag": "latest"
+  },
+  {
+    "user": "quantavil",
+    "repo": "shopping-morphe-patches",
+    "tag": "latest"
   }
 ]

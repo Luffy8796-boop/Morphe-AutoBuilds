@@ -91,6 +91,10 @@
     {
       "app_name": "smart_launcher",
       "source": "heval"
+    },
+    {
+      "app_name": "amazon-india",
+      "source": "amazon-india-combined"
     }
   ]
 }
