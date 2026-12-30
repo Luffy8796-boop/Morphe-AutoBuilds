@@ -1,4 +1,4 @@
-- Dark mode
++ Dark mode
 + Remove ads
 + Hide Rufus tab
 + Price history charts
