@@ -263,6 +263,9 @@ def run_build(
     elif app_name == "ab-download-manager":
         download_methods = [downloader.download_github]
         logging.info("AB Download Manager: using GitHub only")
+    elif app_name == "amazon-india":
+        download_methods = [downloader.download_apkpure]
+        logging.info("Amazon India: using APKPure only")
 
     cli_arg = str(cli) if cli else ""
     patches_arg = str(patches) if patches else ""
