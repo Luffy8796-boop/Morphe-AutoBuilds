@@ -188,5 +188,10 @@
     "app_name": "dialer",
     "source": "google-phone-enhancement",
     "arches": ["arm64-v8a"]
+  },
+  {
+    "app_name": "google-messages",
+    "source": "adobo",
+    "arches": ["arm64-v8a"]
   }
 ]
