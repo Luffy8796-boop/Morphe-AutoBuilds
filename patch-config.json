@@ -103,6 +103,14 @@
     {
       "app_name": "camscanner",
       "source": "heval"
+    },
+    {
+      "app_name": "chatgpt",
+      "source": "loki"
+    },
+    {
+      "app_name": "dialer",
+      "source": "google-phone-enhancement"
     }
   ]
 }
