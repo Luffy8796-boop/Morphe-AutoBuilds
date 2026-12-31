@@ -99,6 +99,10 @@
     {
       "app_name": "mega",
       "source": "jofslash"
+    },
+    {
+      "app_name": "camscanner",
+      "source": "heval"
     }
   ]
 }

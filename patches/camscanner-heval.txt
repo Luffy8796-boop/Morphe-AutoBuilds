@@ -1,0 +1,9 @@
++ Disable ads
++ Disable nags
++ Disable telemetry
++ Enable Premium
++ Fix cloud sync
+- GmsCore support
++ Remove PDF watermark
++ Spoof install source
++ Spoof signature
