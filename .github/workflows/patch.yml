@@ -335,6 +335,7 @@ jobs:
             python scripts/generate_fdroid_index.py \
               --manifest manifest.json \
               --apks-dir ./release-apks \
+              --gitlab-safe-names \
               --output ./release-apks/index-v2.json || echo "⚠️ generate_fdroid_index.py failed; continuing."
             cp manifest.json ./release-apks/manifest.json
           fi
