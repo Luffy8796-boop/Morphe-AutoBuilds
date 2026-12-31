@@ -115,6 +115,14 @@
     {
       "app_name": "google-messages",
       "source": "adobo"
+    },
+    {
+      "app_name": "icon-pack-studio",
+      "source": "rookie"
+    },
+    {
+      "app_name": "wallpaper-studio",
+      "source": "MrCool-888"
     }
   ]
 }

@@ -1,7 +1,7 @@
 {
     "org": "smart-launcher-team",
     "name": "icon-pack-studio",
-    "type": "APK",
+    "type": "BUNDLE",
     "arch": "noarch",
     "dpi": "nodpi",
     "package": "ginlemon.iconpackstudio",
