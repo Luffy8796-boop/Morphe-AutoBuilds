@@ -1,6 +1,6 @@
 [
     {
-      "name": "gphotos-ultimate"
+      "name": "loki"
     },
     {
       "user": "MorpheApp",
@@ -8,8 +8,8 @@
       "tag": "latest"
     },
     {
-      "user": "mjyoke1111",
-      "repo": "gphotos-ultimate",
+      "user": "lokesh-sparrow",
+      "repo": "loki-patches",
       "tag": "latest"
     }
 ]
