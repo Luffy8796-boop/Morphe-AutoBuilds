@@ -1,0 +1,27 @@
++ AMOLED black theme
++ Allow incognito screenshots
++ Auto-hide toolbar with accessibility services
++ Block motion sensors
++ Bookmark speed dial
++ Brave Origin
+- Choose long-press menu entries
+- Custom new tab wallpaper
+- DNS filter
++ Disable ads
++ Disable telemetry
++ External download manager
++ Force copy and paste
++ Force max refresh rate
++ Force picture-in-picture
++ Four-column new tab tiles
+- Fullscreen mode
++ Hide promotional prompts
+- Keep toolbar visible
++ Preserve last active tab
+- Scroll with volume keys
++ Stop background sync wakeups
++ Stop promo notifications
++ Strip menu and settings bloat
++ Strip tracking parameters
++ Turn off Brave News
++ Userscripts

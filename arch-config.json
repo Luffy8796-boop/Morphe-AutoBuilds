@@ -183,5 +183,10 @@
     "app_name": "wallpaper-studio",
     "source": "MrCool-888",
     "arches": ["arm64-v8a"]
+  },
+  {
+    "app_name": "brave",
+    "source": "heval",
+    "arches": ["arm64-v8a"]
   }
 ]
