@@ -115,6 +115,10 @@
     {
       "app_name": "wallpaper-studio",
       "source": "MrCool-888"
+    },
+    {
+      "app_name": "samsung-browser",
+      "source": "sbrowserx"
     }
   ]
 }

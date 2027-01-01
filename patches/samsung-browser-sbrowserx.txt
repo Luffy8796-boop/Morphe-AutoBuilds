@@ -1,0 +1,17 @@
++ AMOLED Black & Bottom Bar Transparency
++ Auto-close unused tabs: After 1 day
++ Block third-party cookies by default
++ Built-in Google Translate engine
++ Change package and app name
+- Dark Mode: Auto High Contrast
++ Disable Update Prompts & Badges
++ External downloader support
++ Install Web Apps (WebAPK)
++ Remove 99-Tab Limit
++ Remove telemetry, promotions & updates
++ SBrowserX Settings, Extensions & Privacy Core
++ Third-Party Autofill Support
++ Unified Dark Mode & True AMOLED Websites
++ Unlock Chrome Web Store & Extensions
++ Unlock Compact Layout
++ Unlock Debug settings menu
