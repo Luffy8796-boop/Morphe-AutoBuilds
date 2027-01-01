@@ -685,7 +685,7 @@ def run_build(
         stripped = utils.strip_zip_entries(output_apk, strip_patterns)
 
         need_align = stripped or no_patches
-        if app_name in ("tiktok", "twitter", "x-new", "amazon-india", "google-messages"):
+        if app_name in ("tiktok", "twitter", "x-new", "amazon-india"):
             from src.play_updates import disable_play_store_updates
             disable_play_store_updates(output_apk)
             need_align = True

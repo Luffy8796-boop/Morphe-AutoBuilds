@@ -109,10 +109,6 @@
       "source": "loki"
     },
     {
-      "app_name": "google-messages",
-      "source": "adobo"
-    },
-    {
       "app_name": "icon-pack-studio",
       "source": "rookie"
     },

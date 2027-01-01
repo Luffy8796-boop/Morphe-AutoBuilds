@@ -185,11 +185,6 @@
     "arches": ["arm64-v8a"]
   },
   {
-    "app_name": "google-messages",
-    "source": "adobo",
-    "arches": ["arm64-v8a"]
-  },
-  {
     "app_name": "icon-pack-studio",
     "source": "rookie",
     "arches": ["arm64-v8a"]

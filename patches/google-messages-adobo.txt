@@ -1,7 +1,0 @@
-+ Block ads, trackers, and analytics
-+ Deactivate Firebase Analytics
-+ Deactivate Firebase Performance Monitoring
-+ Disable metrics collection in WebView
-+ Disable mobile ads
-+ Remove internet permission
-+ Spoof Advertising ID
