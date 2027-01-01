@@ -279,9 +279,12 @@ def run_build(
     # an older version. Source-major looping let a mirror that only hosted an
     # old build win over one that had the exact version the patches target
     # (Aptoide's YouTube 20.26.46 beat Uptodown's 21.35.448).
-    candidates, version_mode = downloader.resolve_candidate_versions(
-        app_name, cli_arg, patches_arg
-    )
+    if no_patches:
+        candidates, version_mode = [None], "latest"
+    else:
+        candidates, version_mode = downloader.resolve_candidate_versions(
+            app_name, cli_arg, patches_arg
+        )
     logging.info(
         f"Patch-compatible candidate versions: {candidates} (mode={version_mode})"
     )
