@@ -1,7 +1,0 @@
-- Do not require telephony hardware (optional)
-+ Handle rejected DroidGuard connection (clone crash fix)
-+ Incoming call speed and delay reduction
-+ Material 3 in-call buttons and end-call press effect
-- Optional ShizuCallRecorder gate + redirect (experimental)
-+ Performance and UI smoothness
-- Remove dialer support library declaration (optional)

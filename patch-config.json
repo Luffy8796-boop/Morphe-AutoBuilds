@@ -109,10 +109,6 @@
       "source": "loki"
     },
     {
-      "app_name": "dialer",
-      "source": "google-phone-enhancement"
-    },
-    {
       "app_name": "google-messages",
       "source": "adobo"
     },
