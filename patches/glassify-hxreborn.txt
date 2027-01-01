@@ -1,4 +1,0 @@
-+ Disable Play Store updates
-+ Disable tracking
-+ Disable update prompts
-+ Unlock Pro
